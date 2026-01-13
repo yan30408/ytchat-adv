@@ -963,7 +963,10 @@ sub unitMake {
   
   my %new;
   my $result;
-  my $memo_visibility = $memoVisibilityProvided ? $memoVisibilityInput : 'public';
+  my $memo_visibility = $memoVisibilityProvided
+                      ? $memoVisibilityInput
+                      : ($::in{'unitMonster'} ? 'secret' : 'public');
+  my $is_monster = $::in{'unitMonster'} ? 1 : 0;
   if($set_data =~ /^http/){
     require './lib/pl/convert.pl';
     (my $new_data, $result) = dataConvert($set_data);
@@ -981,18 +984,26 @@ sub unitMake {
       }
       else {
         $new{'status'}{$label} = $value;
-        $result .= ($result ? '　' : '') . "<b>$label</b>:@{[ commify($value) ]}";
+        if (!$is_monster) {
+          $result .= ($result ? '　' : '') . "<b>$label</b>:@{[ commify($value) ]}";
+        }
         push(@{$new{'sttnames'}}, $label);
       }
     }
-    if($new{'url'}) { $result  = "<b>参照先</b>:$new{'url'}<br>".$result; }
+    if($new{'url'}) {
+      $result  = "<b>参照先</b>:$new{'url'}" . ($result ? "<br>$result" : '');
+    }
     if($new{'memo'}){ $result .= ($result ? '　' : '') . "<b>メモ</b>:$new{'memo'}"; }
   }
+  $result = '' if $is_monster;
   my $result_system;
   $result_system .= ($result_system ? ' | ' : '') . "$_>$new{'status'}{$_}" foreach (@{$new{'sttnames'}});
   my %new_secret = ();
   foreach my $label (@{$new{'sttnames'}}) {
-    my $visibility = normalize_status_visibility($statusSecretInput{$label});
+    my $raw_visibility = exists $statusSecretInput{$label}
+                       ? $statusSecretInput{$label}
+                       : ($is_monster ? 'unknown' : undef);
+    my $visibility = normalize_status_visibility($raw_visibility);
     if ($visibility ne 'public') {
       $new_secret{$label} = $visibility;
     }

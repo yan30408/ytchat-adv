@@ -21,6 +21,7 @@ sub dataGet {
 sub dataConvert {
   my $set_url = shift;
   my $game = $::in{'game'};
+  my $hide_status_result = $::in{'unitMonster'} ? 1 : 0;
   
   {
     my $sheetHtml = dataGet($set_url) or error "URLを開けませんでした: ${set_url}";
@@ -88,7 +89,7 @@ sub dataConvert {
     if($pc{'unitStatus'}){
       foreach my $data (@{$pc{'unitStatus'}}){
         if($data eq '|'){
-          $result .= '<br>';
+          $result .= '<br>' unless $hide_status_result;
         }
         else {
           my $key = (keys %{$data})[0];
@@ -99,7 +100,7 @@ sub dataConvert {
             push(@stt_name, $key);
             $stt{$key} = $data->{$key};
           }
-          $result .= "<b>$key</b>:$data->{$key}　";
+          $result .= "<b>$key</b>:$data->{$key}　" unless $hide_status_result;
         }
       }
     }
