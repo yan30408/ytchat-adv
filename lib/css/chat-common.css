@@ -274,6 +274,9 @@ body.rom #status #status-body > dl > dt {
   cursor: default;
   float: right;
 }
+#status #status-body > dl[data-name] [id*="stt-memo"][data-visibility="unknown"] .icon {
+  opacity: 0.6;
+}
 #status #status-body > dl[data-name] [id*="stt-memo"] .icon:hover {
   opacity: 1;
 }
@@ -395,6 +398,10 @@ body.rom #status #status-body > dl > dt {
   float: left;
   padding-right: 0.5em;
   margin-bottom: 0.35em;
+}
+#status #status-body > dl[data-name] > dd.details > ul.details > li[data-visibility="unknown"] .value {
+  opacity: 0.65;
+  font-style: normal;
 }
 #status #status-body > dl[data-name] > dd.details > ul.details > li[data-label-size="standard"] {
   width: 50%;
@@ -776,7 +783,7 @@ body.rom .sheet { display: none; }
 /* リモコン */
 .sheet-body .status-remocon-area {
   position: relative;
-  overflow-x: hidden;
+  overflow-x: visible;
   overflow-y: auto;
 }
 .sheet-body .status-remocon-area > .button {
@@ -791,6 +798,51 @@ body.rom .sheet { display: none; }
   border-bottom-right-radius: 0;
   font-size: 0.9em;
 }
+.sheet-body .status-remocon-area .mode-switcher {
+  position: absolute;
+  top: 0.35rem;
+  right: 3.2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+.sheet-body .status-remocon-area .mode-switcher input[type="checkbox"] {
+  margin: 0;
+}
+.sheet-body .status-remocon-area .status-visibility-bulk-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0.35rem;
+}
+.sheet-body .status-remocon-area .status-visibility-bulk-controls .bulk-label {
+  font-size: 0.8em;
+  opacity: 0.8;
+  margin-right: 0.1rem;
+}
+.sheet-body .status-remocon-area .status-visibility-bulk-controls .status-visibility-bulk-button {
+  flex: 0 0 auto;
+  padding: 0.22rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(255,255,255,0.25);
+  background-color: rgba(18, 26, 48, 0.45);
+  color: inherit;
+  font-size: 0.75em;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.sheet-body .status-remocon-area .status-visibility-bulk-controls .status-visibility-bulk-button:hover {
+  border-color: rgba(255,255,255,0.45);
+  background-color: rgba(30, 40, 70, 0.65);
+}
+.sheet-body .status-remocon-area .status-visibility-bulk-controls .status-visibility-bulk-button:focus {
+  outline: none;
+  border-color: rgba(137,173,255,0.8);
+  background-color: rgba(30, 40, 70, 0.75);
+}
 .sheet-body .status-remocon-area ul {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr;
@@ -798,7 +850,15 @@ body.rom .sheet { display: none; }
 .sheet-body .status-remocon-area ul li.dice-button {
   grid-column: span 6;
   margin: 0;
-  grid-template-columns: 1fr 2fr auto;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li.dice-button {
+  grid-template-columns: auto minmax(0, 0.7fr) minmax(0, 0.45fr) minmax(0, 1.1fr) max-content;
+  column-gap: 0.12rem;
+  align-items: center;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li {
+  padding-left: 0.12rem;
+  padding-right: 0.18rem;
 }
 .sheet-body .status-remocon-area ul li.dice-button input:first-child {
   padding: .1rem .3rem;
@@ -824,39 +884,210 @@ body.rom .sheet { display: none; }
   border-top: 0;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
+  min-width: 0;
 }
 .sheet-body .status-remocon-area ul.status-remocon-list li:not(:last-child) {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
+.sheet-body .status-remocon-area ul.status-remocon-list li > .status-visibility {
+  grid-row: 1;
+  grid-column: 1 / 2;
+  display: inline-flex;
+  align-items: center;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > .label {
+  grid-row: 1;
+  grid-column: 3 / 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.14rem;
+  padding: 0 0.12rem 0 0.12rem;
+  min-width: 0;
+}
+.sheet-body .status-remocon-area:not(.quick-mode) ul.status-remocon-list li > .label .status-label-text {
+  display: none;
+}
+.sheet-body .status-remocon-area:not(.quick-mode) ul.status-remocon-list li > .label {
+  justify-content: flex-end;
+  width: 3.6rem;
+}
+.sheet-body .status-remocon-area.quick-mode ul.status-remocon-list li > .label {
+  width: auto;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > input.status-name-input {
+  grid-row: 1;
+  grid-column: 2 / 3;
+  min-width: 0;
+  width: 100%;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > textarea {
+  grid-row: 1;
+  grid-column: 4 / 5;
+  min-width: 0;
+  width: 100%;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > button:last-child {
+  grid-row: 1;
+  grid-column: 5 / 6;
+}
+.sheet-body .status-remocon-area.quick-mode ul.status-remocon-list li.dice-button {
+  grid-template-columns: auto minmax(0, 0.2fr) minmax(0, 0.45fr) minmax(0, 1.1fr) max-content;
+}
+.sheet-body .status-remocon-area.quick-mode ul.status-remocon-list li > .label {
+  grid-column: 2 / 4;
+  padding: 0 0.3rem 0 0.2rem;
+}
+.sheet-body .status-remocon-area.quick-mode ul.status-remocon-list li > .label .status-label-text {
+  display: inline;
+}
 .sheet-body .status-remocon-area.quick-mode ul.status-remocon-list li {
-  > input:first-child {
+  > input.status-name-input {
     display: none;
   }
 
-  > .label {
-    grid-column: 1 / 2;
-    display: inline-flex;
-    align-items: center;
-    padding: 0 0.25em;
-  }
-
   > textarea {
-    grid-column: 2 / -1;
+    grid-column: 4 / 6;
+    grid-row: 1;
   }
 
   > button:last-child {
     display: none;
   }
 }
-.sheet-body .status-remocon-area:not(.quick-mode) ul.status-remocon-list li > .label {
-  display: none;
+.sheet-body .status-remocon-area ul.status-remocon-list li > .label .status-label-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > .label .status-values {
+  display: grid;
+  grid-template-columns: 0.55rem minmax(0, 1fr);
+  column-gap: 0.12rem;
+  align-items: center;
+  justify-content: end;
+  font-size: 0.85em;
+  opacity: 0.8;
+  white-space: nowrap;
+  margin-left: 0;
+  min-width: 3.2rem;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > .label .status-values::before {
+  content: ':';
+  text-align: center;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li[data-visibility="unknown"] > .label .status-values {
+  opacity: 0.65;
+  font-style: normal;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li[data-visibility="secret"] > .label .status-values {
+  opacity: 0.85;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > .status-visibility {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.16rem;
+  padding: 0;
+  margin-right: 0.06rem;
+  border-radius: 0.35rem;
+  background-color: transparent;
+  border: 1px solid transparent;
+  cursor: default;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > .status-visibility:hover {
+  background-color: rgba(255,255,255,0.08);
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > .status-visibility:focus-within {
+  border-color: rgba(255,255,255,0.35);
+  background-color: rgba(255,255,255,0.18);
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > .status-visibility select {
+  margin: 0;
+  width: 3.6rem;
+  min-width: 3.6rem;
+  height: 1.9rem;
+  padding: 0 1.1rem 0 0.45rem;
+  flex: 0 0 auto;
+  font-size: 0.85em;
+  border-radius: 0.35rem;
+  border: 1px solid rgba(255,255,255,0.18);
+  background-color: rgba(12, 18, 40, 0.55);
+  color: inherit;
+  line-height: 1.2;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, rgba(255,255,255,0.6) 50%), linear-gradient(135deg, rgba(255,255,255,0.6) 50%, transparent 50%);
+  background-position: calc(100% - 0.95rem) 0.9rem, calc(100% - 0.45rem) 0.9rem;
+  background-size: 0.45rem 0.45rem;
+  background-repeat: no-repeat;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > .status-visibility select:hover {
+  border-color: rgba(255,255,255,0.45);
+  background-color: rgba(24, 32, 66, 0.7);
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li > .status-visibility select:focus {
+  border-color: rgba(137,173,255,0.8);
+  background-color: rgba(24, 32, 66, 0.85);
+  outline: none;
+}
+.sheet-body .status-remocon-area ul li.dice-button.memo > .memo-visibility {
+  display: inline-flex;
+  align-items: center;
+}
+.sheet-body .status-remocon-area ul li.dice-button.memo > .memo-visibility select {
+  margin: 0;
+  width: 3.6rem;
+  min-width: 3.6rem;
+  height: 1.9rem;
+  padding: 0 1.1rem 0 0.45rem;
+  font-size: 0.85em;
+  border-radius: 0.35rem;
+  border: 1px solid rgba(255,255,255,0.18);
+  background-color: rgba(12, 18, 40, 0.55);
+  color: inherit;
+  line-height: 1.2;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, rgba(255,255,255,0.6) 50%), linear-gradient(135deg, rgba(255,255,255,0.6) 50%, transparent 50%);
+  background-position: calc(100% - 0.95rem) 0.9rem, calc(100% - 0.45rem) 0.9rem;
+  background-size: 0.45rem 0.45rem;
+  background-repeat: no-repeat;
+}
+.sheet-body .status-remocon-area ul li.dice-button.memo > .memo-visibility select:hover {
+  border-color: rgba(255,255,255,0.45);
+  background-color: rgba(24, 32, 66, 0.7);
+}
+.sheet-body .status-remocon-area ul li.dice-button.memo > .memo-visibility select:focus {
+  border-color: rgba(137,173,255,0.8);
+  background-color: rgba(24, 32, 66, 0.85);
+  outline: none;
+}
+.sheet-body .status-remocon-area ul li.dice-button.memo[data-visibility="unknown"] textarea {
+  opacity: 0.65;
+}
+.sheet-body .status-remocon-area ul li.dice-button.memo[data-visibility="secret"] textarea {
+  opacity: 0.85;
 }
 .sheet-body .status-remocon-area ul.status-remocon-list li:hover {
   border-bottom: .1rem solid #d90;
 }
 .sheet-body .status-remocon-area ul li.dice-button.memo {
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: 0.3rem;
+}
+.sheet-body .status-remocon-area ul li.dice-button.memo > .memo-visibility {
+  grid-column: 1 / 2;
+}
+.sheet-body .status-remocon-area ul li.dice-button.memo > textarea {
+  grid-column: 2 / 3;
+}
+.sheet-body .status-remocon-area ul li.dice-button.memo > button {
+  grid-column: 3 / 4;
 }
 .sheet-body .status-remocon-area ul li.dice-button.mini {
   grid-column: span 2;

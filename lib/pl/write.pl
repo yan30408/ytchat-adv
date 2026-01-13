@@ -49,6 +49,26 @@ my @status = $::in{'status'} ? (split(' &lt;&gt; ', $::in{'status'}))
 my @stt_commands = map { quotemeta $_; } @status;
 my $stt_commands = join('|', @stt_commands);
 
+my %statusSecretInput = ();
+if ($::in{'statusSecret'}) {
+  eval {
+    my $decoded = decode_json(encode('utf8', $::in{'statusSecret'}));
+    %statusSecretInput = %{$decoded} if ref $decoded eq 'HASH';
+  };
+}
+my $statusSecretProvided = exists $::in{'statusSecret'};
+sub normalize_status_visibility {
+  my $raw = shift;
+  return 'unknown' if defined $raw && $raw eq 'unknown';
+  return 'secret' if defined $raw && ($raw eq 'secret' || $raw eq '1' || $raw eq 1 || $raw eq 'true');
+  return 'public';
+}
+foreach my $key (keys %statusSecretInput) {
+  $statusSecretInput{$key} = normalize_status_visibility($statusSecretInput{$key});
+}
+my $memoVisibilityProvided = exists $::in{'memoVisibility'};
+my $memoVisibilityInput = $memoVisibilityProvided ? normalize_status_visibility($::in{'memoVisibility'}) : undef;
+
 $::in{'name'} =~ s/!SYSTEM/$::in{'player'}/;
 
 # 入退室処理 ----------
@@ -943,6 +963,7 @@ sub unitMake {
   
   my %new;
   my $result;
+  my $memo_visibility = $memoVisibilityProvided ? $memoVisibilityInput : 'public';
   if($set_data =~ /^http/){
     require './lib/pl/convert.pl';
     (my $new_data, $result) = dataConvert($set_data);
@@ -969,12 +990,30 @@ sub unitMake {
   }
   my $result_system;
   $result_system .= ($result_system ? ' | ' : '') . "$_>$new{'status'}{$_}" foreach (@{$new{'sttnames'}});
+  my %new_secret = ();
+  foreach my $label (@{$new{'sttnames'}}) {
+    my $visibility = normalize_status_visibility($statusSecretInput{$label});
+    if ($visibility ne 'public') {
+      $new_secret{$label} = $visibility;
+    }
+  }
+  $new{'statusSecret'} = \%new_secret;
+  my $secret_list = join(',', sort grep { $new_secret{$_} eq 'secret' } keys %new_secret);
+  my $unknown_list = join(',', sort grep { $new_secret{$_} eq 'unknown' } keys %new_secret);
+  if ($statusSecretProvided || $secret_list ne '') {
+    $result_system .= ($result_system ? ' | ' : '') . "secret>$secret_list";
+  }
+  if ($statusSecretProvided || $unknown_list ne '') {
+    $result_system .= ($result_system ? ' | ' : '') . "unknown>$unknown_list";
+  }
   if($new{'url'}) { $result_system .= " | url>$new{'url'}"; }
   if($new{'memo'}){ $result_system .= " | memo>$new{'memo'}"; }
+  $result_system .= ($result_system ? ' | ' : '') . "memoVisibility>$memo_visibility";
   if($new{'palette'}){ push(@adds, {'system'=>'palette'}); }
   $result_system = 'unit:('.$result_system.')';
   
   $new{'color'} = $::in{'color'};
+  $new{'memoVisibility'} = $memo_visibility;
   
   sysopen(my $FH, $dir.'room.dat', O_RDWR) or error "room.datが開けません";
     flock($FH, 2);
@@ -1039,19 +1078,66 @@ sub unitCalcEdit {
   seek($FH, 0, 0);
   
   my $result_info; my $result_system; my $memo_flag; my $url_flag;
+  my $existing_secret_ref =
+      ref $data{'unit'}{$set_name}{'statusSecret'} eq 'HASH'
+        ? $data{'unit'}{$set_name}{'statusSecret'}
+        : {};
+  my $existing_memo_visibility = normalize_status_visibility($data{'unit'}{$set_name}{'memoVisibility'});
+  my $memo_visibility = $existing_memo_visibility;
+  my $memo_visibility_changed = 0;
+  if ($memoVisibilityProvided) {
+    $memo_visibility = $memoVisibilityInput // 'public';
+    $memo_visibility_changed = ($memo_visibility ne $existing_memo_visibility);
+  }
+  $data{'unit'}{$set_name}{'memoVisibility'} = $memo_visibility;
+  my $format_secret_change = sub {
+    my ($diff_text, $before_value, $after_value) = @_;
+    my $text = $diff_text // '';
+
+    if ($text eq '' && defined $before_value && defined $after_value && $before_value ne '' && $after_value ne '') {
+      if ($before_value =~ /^-?\d+(?:\/-?\d+)?$/ && $after_value =~ /^-?\d+(?:\/-?\d+)?$/) {
+        my ($before_now) = split('/', $before_value, 2);
+        my ($after_now)  = split('/', $after_value, 2);
+        if (defined $before_now && defined $after_now && $before_now =~ /^-?\d+$/ && $after_now =~ /^-?\d+$/) {
+          my $delta = $after_now - $before_now;
+          if    ($delta > 0) { $text = '+' . $delta; }
+          elsif ($delta < 0) { $text = $delta; }
+          else               { $text = '±0'; }
+        }
+      }
+    }
+
+    if ($text eq '') {
+      $text = '更新';
+    }
+
+    return " [$text]";
+  };
   $set_text =~ tr/０-９＋－÷＊＝：！（）/0-9\+\-\/\*=:!()/;
+  my $has_status_update = 0;
   while($set_text =~ s/^($stt_commands|メモ|memo|url)([+\-\*\/=\:])(?:"(.*?)"|(.*?))(?:\s|$)//s){
     my ($type, $op, $text, $num) = ($1,$2,$3,$4);
     # メモ
     if($type =~ /^(メモ|memo)$/){
+      my $before_memo = $data{'unit'}{$set_name}{'memo'};
       if($text eq '' && $num){ $text = $num; }
       if($op ne ":"){ $text = $op . $text; }
       #my $result = tagConvert($text);
       my $result = $text;
       $result =~ s/\n/<br>/g;
       $data{'unit'}{$set_name}{'memo'} = $result;
-      $result_info .= "<b>メモ</b>:" . $result;
       $memo_flag = 1;
+      my $memo_visibility_now = $memo_visibility;
+      if ($memo_visibility_now eq 'secret') {
+        # 秘匿時はメインチャットへ出力しない
+      }
+      elsif ($memo_visibility_now eq 'unknown') {
+        my $change_note = $format_secret_change->('', $before_memo, $result);
+        $result_info .= ($result_info ? '　' : '') . "<b>メモ</b>$change_note";
+      }
+      else {
+        $result_info .= ($result_info ? '　' : '') . "<b>メモ</b>:" . $result;
+      }
     }
     # URL
     elsif($type =~ /^(url)$/i){
@@ -1067,6 +1153,14 @@ sub unitCalcEdit {
     else {
       if($num eq '' && $text){ $num = $text; }
       my $rolledText;
+      my $before_value = $data{'unit'}{$set_name}{'status'}{$type};
+      my $raw_visibility =
+          $statusSecretProvided
+            ? $statusSecretInput{$type}
+            : (ref $existing_secret_ref eq 'HASH' ? $existing_secret_ref->{$type} : undef);
+      my $visibility = normalize_status_visibility($raw_visibility);
+      my $is_secret = $visibility eq 'secret';
+      my $is_unknown = $visibility eq 'unknown';
       if($op =~ /^[+\-\*\/=]$/ && $num =~ /^[+\-\*\/0-9\.d()minmax,]+$/i){
         if ($num =~ /^(min|max)\((.+?),(.+)\)$/) {
           my $functionName = $1;
@@ -1114,29 +1208,80 @@ sub unitCalcEdit {
         $result =~ s{^-\d+}{<span class="minus">$&</span>};
         $result =~ s{^(0)(/.+?)?$}{<span class="hp zero">$1</span>$2} if $type =~ /^(?:.+?:)?HP$/;
 
-        $result_info .= '<br>' if $result_info;
-        $result_info .= $rolledText."　" if $rolledText;
-        $result_info .= "<b>$type</b>:@{[ commify($result) ]}";
-        $result_info .= " [$diff]" if ($diff ne '');
+        my $line = '';
+        if (!$is_secret) {
+          my $prefix = $rolledText ? $rolledText . "　" : '';
+          if ($is_unknown) {
+            my $change_note = $format_secret_change->($diff, $before_value, $result);
+            $line = $prefix . "<b>$type</b>$change_note";
+          }
+          else {
+            $line = $prefix . "<b>$type</b>:@{[ commify($result) ]}";
+            $line .= " [$diff]" if ($diff ne '');
+          }
+        }
+        if ($line ne '') {
+          $result_info .= '<br>' if $result_info;
+          $result_info .= $line;
+        }
       }
       elsif($op =~ /^:$/){
         my $result = $num;
         $data{'unit'}{$set_name}{'status'}{$type} = $result;
         $result =~ s{^-\d+}{<span class="minus">$&</span>};
         $result =~ s{^(0)(/.+?)?$}{<span class="hp zero">$1</span>$2} if $type =~ /^(?:.+?:)?HP$/;
-        $result_info .= ($result_info ? '　' : '') . "<b>$type</b>:@{[ commify($result) ]}";
+        my $line = '';
+        if (!$is_secret) {
+          if ($is_unknown) {
+            my $change_note = $format_secret_change->('', $before_value, $result);
+            $line = "<b>$type</b>$change_note";
+          }
+          else {
+            $line = "<b>$type</b>:@{[ commify($result) ]}";
+          }
+        }
+        if ($line ne '') {
+          $result_info .= ($result_info ? '　' : '') . $line;
+        }
       }
       push(@status, $type);
+      $has_status_update = 1;
     }
   }
-  if($result_info || $update){
+  if($result_info || $update || $has_status_update || $memo_visibility_changed || $memo_flag || $url_flag){
     my %new;
+    my %status_secret = ();
+    my $existing_secret = $data{'unit'}{$set_name}{'statusSecret'};
     @status = do { my %c; grep {!$c{$_}++} @status }; # 重複削除
     foreach my $type (@status){
       $new{$type} = $data{'unit'}{$set_name}{'status'}{$type};
       $result_system .= ($result_system ? ' | ' : '')."$type>$new{$type}";
+      if($statusSecretProvided){
+        my $visibility = normalize_status_visibility($statusSecretInput{$type});
+        if ($visibility ne 'public') {
+          $status_secret{$type} = $visibility;
+        }
+      }
+      elsif(!$statusSecretProvided && ref $existing_secret eq 'HASH' && $existing_secret->{$type}){
+        my $visibility = normalize_status_visibility($existing_secret->{$type});
+        if ($visibility ne 'public') {
+          $status_secret{$type} = $visibility;
+        }
+      }
+    }
+    $data{'unit'}{$set_name}{'statusSecret'} = \%status_secret;
+    if ($statusSecretProvided) {
+      my @secret_names = sort grep { $status_secret{$_} eq 'secret' } keys %status_secret;
+      my @unknown_names = sort grep { $status_secret{$_} eq 'unknown' } keys %status_secret;
+      if (@secret_names) {
+        $result_system .= ($result_system ? ' | ' : '') . "secret>" . join(',', @secret_names);
+      }
+      if (@unknown_names) {
+        $result_system .= ($result_system ? ' | ' : '') . "unknown>" . join(',', @unknown_names);
+      }
     }
     $result_system .= " | memo>$data{'unit'}{$set_name}{'memo'}" if $memo_flag;
+    $result_system .= ($result_system ? ' | ' : '') . "memoVisibility>$memo_visibility";
     $result_system .= " | url>$data{'unit'}{$set_name}{'url'}" if $url_flag;
     $result_system = 'unit:('.$result_system.')';
     $data{'unit'}{$set_name}{'status'} = \%new;
