@@ -262,7 +262,6 @@
           <dt>ステータス</dt><dd><textarea class="autosize" id="new-unit-stt-value"><TMPL_VAR newUnitSttDefault></textarea></dd>
         </dl>
         <ul>
-          <li><label><input type="checkbox" id="new-unit-urlload"><b>URLからステータスを自動入力</b></label><br><span>（※対応しているサイトのみ）</span></li>
           <li>
             <label>
               <b>作成数</b>
@@ -280,7 +279,14 @@
               </select>
             </label>
           </li>
+          <li><label><input type="checkbox" id="new-unit-urlload"><b>URLからステータスを自動入力</b></label><br><span>（※対応しているサイトのみ）</span></li>
           <li><label><input type="checkbox" id="new-unit-monster"><b>魔物として追加する</b></label><br><span>（ステータスを不明扱いで登録します）</span></li>
+          <li>
+            <label>
+              <b>　　剣のかけら</b>
+              <input id="new-unit-sword-count" type="number" value="0" min="0" max="99" disabled>
+            </label>
+          </li>
           <li><label><input type="checkbox" id="new-unit-addname"><b>名前欄にも追加する</b></label></li>
         </ul>
         <button onclick="newUnitSubmit();">作成</button>

@@ -966,6 +966,11 @@ sub unitMake {
   my $memo_visibility = $memoVisibilityProvided
                       ? $memoVisibilityInput
                       : ($::in{'unitMonster'} ? 'secret' : 'public');
+  if (defined $::in{'unitSwordCount'}) {
+    my $count = int($::in{'unitSwordCount'});
+    $count = 0 if $count < 0;
+    $::in{'unitSwordCount'} = $count;
+  }
   my $is_monster = $::in{'unitMonster'} ? 1 : 0;
   if($set_data =~ /^http/){
     require './lib/pl/convert.pl';

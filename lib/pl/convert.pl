@@ -22,6 +22,11 @@ sub dataConvert {
   my $set_url = shift;
   my $game = $::in{'game'};
   my $hide_status_result = $::in{'unitMonster'} ? 1 : 0;
+  my $sword_count = 0;
+  if ($::in{'unitMonster'} && defined $::in{'unitSwordCount'}) {
+    $sword_count = int($::in{'unitSwordCount'});
+    $sword_count = 0 if $sword_count < 0;
+  }
   
   {
     my $sheetHtml = dataGet($set_url) or error "URLを開けませんでした: ${set_url}";
@@ -119,6 +124,16 @@ sub dataConvert {
       }
     }
     @stt_name = do { my %c; grep {!$c{$_}++} @stt_name }; # 重複削除
+    if ($::in{'unitMonster'} && $sword_count > 0) {
+      my $hp_bonus = $sword_count * 5;
+      my $mp_bonus = $sword_count;
+      if (exists $stt{'HP'}) {
+        $stt{'HP'} = apply_sword_bonus_to_status($stt{'HP'}, $hp_bonus);
+      }
+      if (exists $stt{'MP'}) {
+        $stt{'MP'} = apply_sword_bonus_to_status($stt{'MP'}, $mp_bonus);
+      }
+    }
     # 名前
     my $aka  = nameConvert( $pc{'aka'} , $pc{'akaRuby'} );
     my $name = nameConvert(
@@ -145,6 +160,12 @@ sub dataConvert {
             . $result;
     # チャットパレット取得
     my $palette = $paletteUrl ? dataGet($paletteUrl) || '' : '';
+    if ($::in{'unitMonster'} && $sword_count > 0) {
+      my $resist_bonus = sword_resistance_bonus($sword_count);
+      if ($resist_bonus > 0 && $palette ne '') {
+        $palette = apply_sword_bonus_to_palette($palette, $resist_bonus);
+      }
+    }
     # 最終
     my %data = (
       'url' => $set_url,
@@ -182,6 +203,45 @@ sub numConvert {
     return "";
   }
   else { return $text; }
+}
+
+sub apply_sword_bonus_to_status {
+  my $value = shift;
+  my $bonus = shift;
+  return $value if !$bonus;
+  if ($value =~ /^\s*(-?\d+)\s*\/\s*(-?\d+)\s*$/) {
+    my $current = $1 + $bonus;
+    my $maximum = $2 + $bonus;
+    return $current . '/' . $maximum;
+  }
+  if ($value =~ /^\s*-?\d+\s*$/) {
+    my $current = $value + 0 + $bonus;
+    return $current;
+  }
+  return $value;
+}
+
+sub sword_resistance_bonus {
+  my $count = shift // 0;
+  return 0 if $count <= 0;
+  my $bonus = int(($count - 1) / 5) + 1;
+  $bonus = 4 if $bonus > 4;
+  return $bonus;
+}
+
+sub apply_sword_bonus_to_palette {
+  my $palette = shift;
+  my $bonus = shift;
+  return $palette if !$bonus || !$palette;
+  my $format = sub {
+    my $original = shift;
+    return $original unless $original =~ /^[-+]?\d+$/;
+    my $new = ($original + 0) + $bonus;
+    return $original =~ /^[+\-]/ ? sprintf('%+d', $new) : $new;
+  };
+  $palette =~ s/(?<![{｛])(生命抵抗修正\s*[：:＝=]?\s*)([+\-]?\d+)/$1 . $format->($2)/eg;
+  $palette =~ s/(?<![{｛])(精神抵抗修正\s*[：:＝=]?\s*)([+\-]?\d+)/$1 . $format->($2)/eg;
+  return $palette;
 }
 
 ## タグ：全角スペース・英数を半角に変換 --------------------------------------------------
