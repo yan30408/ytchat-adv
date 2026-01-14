@@ -67,7 +67,7 @@ sub makeRestCommand {
         next unless $value =~ /^-?\d+\/(\d+)/;
         my $maxValue = $1;
 
-        my $healingValue = ceil($maxValue * 0.2);
+        my $healingValue = ceil($maxValue * 0.1);
         push(@commandParts, "${hpName}+${healingValue}*${healingCount}");
     }
 
