@@ -1184,6 +1184,18 @@ body.rom #main-form > .help.button {
         grid-auto-rows: max-content;
       }
     }
+    .chat-palette-area {
+      min-height: 18rem;
+    }
+
+    .chat-palette-frame {
+      min-height: 14rem;
+    }
+  }
+}
+.sheet:has(.chat-palette-area):has(.dx3-extensions-area):not(.hidden) {
+  .sheet-body {
+    grid-template-rows: max-content max-content max-content 1fr max-content;
   }
 }
 @keyframes sheetrightfade {

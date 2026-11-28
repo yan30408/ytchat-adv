@@ -6,6 +6,7 @@ use open ":std";
 use Fcntl;
 use Encode qw/encode decode/;
 use JSON::PP;
+use MIME::Base64 qw/encode_base64 decode_base64/;
 
 ###################
 ### 書き込み処理
@@ -22,7 +23,6 @@ if(!$::in{'system'}){
 }
 
 if($::in{base64mode}){
-  use MIME::Base64;
   foreach (keys %::in) {
     if($_ eq 'comm'){
       $::in{$_} = decode('utf8', decode_base64($::in{$_}) );
@@ -68,6 +68,94 @@ foreach my $key (keys %statusSecretInput) {
 }
 my $memoVisibilityProvided = exists $::in{'memoVisibility'};
 my $memoVisibilityInput = $memoVisibilityProvided ? normalize_status_visibility($::in{'memoVisibility'}) : undef;
+
+my @dx3_modifier_fields = ('ダイス修正', 'c値修正', '達成値修正', '攻撃力修正');
+
+sub normalize_dx3_modifier_value {
+  my $raw = shift;
+  my $value = defined $raw ? "$raw" : '0';
+  $value =~ s/^\s+|\s+$//g;
+  return 0 if $value !~ /\A[+-]?\d+\z/;
+  return int($value);
+}
+
+sub make_default_dx3_modifiers {
+  my %temporary = map { $_ => 0 } @dx3_modifier_fields;
+  my %permanent = map { $_ => 0 } @dx3_modifier_fields;
+  return {'temporary' => \%temporary, 'permanent' => \%permanent};
+}
+
+sub normalize_dx3_round_checks {
+  my $raw = shift;
+  my @normalized = ();
+  return \@normalized if ref($raw) ne 'ARRAY';
+
+  foreach my $item (@$raw) {
+    if (ref($item) eq 'HASH') {
+      my $label = defined $item->{'label'} ? "$item->{'label'}" : '';
+      my $checked_raw = $item->{'checked'};
+      my $checked_text = defined $checked_raw ? lc("$checked_raw") : '';
+      my $checked =
+          (defined $checked_raw &&
+            ($checked_text eq '1' || $checked_text eq 'true' || $checked_text eq 'on' || $checked_text eq 'yes'))
+          ? 1
+          : 0;
+      push(@normalized, {'label' => $label, 'checked' => $checked});
+    }
+    elsif (defined $item) {
+      push(@normalized, {'label' => "$item", 'checked' => 0});
+    }
+  }
+
+  return \@normalized;
+}
+
+sub normalize_dx3_round_checks_visibility {
+  my $raw = shift;
+  return 'hide' if defined $raw && ($raw eq 'hide' || $raw eq 'hidden' || $raw eq '0' || $raw eq 0 || $raw eq 'false');
+  return 'show';
+}
+
+sub normalize_dx3_modifiers {
+  my $raw = shift;
+  my $normalized = make_default_dx3_modifiers();
+  return $normalized if ref($raw) ne 'HASH';
+
+  foreach my $column ('temporary', 'permanent') {
+    next if ref($raw->{$column}) ne 'HASH';
+    foreach my $label (@dx3_modifier_fields) {
+      $normalized->{$column}{$label} = normalize_dx3_modifier_value($raw->{$column}{$label});
+    }
+  }
+
+  return $normalized;
+}
+
+sub encode_dx3_json_base64 {
+  my $value = shift;
+  return encode_base64(encode_json($value), '');
+}
+
+my $dx3RoundChecksInput;
+my $dx3RoundChecksVisibilityInput;
+my $dx3ModifiersInput;
+if ($::in{'game'} eq 'dx3') {
+  if (exists $::in{'roundChecks'} && $::in{'roundChecks'} ne '') {
+    eval {
+      my $decoded = decode_json(encode('utf8', $::in{'roundChecks'}));
+      $dx3RoundChecksInput = normalize_dx3_round_checks($decoded);
+    };
+  }
+  if (exists $::in{'roundChecksVisibility'}) {
+    $dx3RoundChecksVisibilityInput = normalize_dx3_round_checks_visibility($::in{'roundChecksVisibility'});
+  }
+  if (exists $::in{'modifiers'} && $::in{'modifiers'} ne '') {
+    eval {
+      my $decoded = decode_json(encode('utf8', $::in{'modifiers'}));
+      $dx3ModifiersInput = normalize_dx3_modifiers($decoded);
+    };
+  }
+}
 
 $::in{'name'} =~ s/!SYSTEM/$::in{'player'}/;
 
@@ -842,6 +930,13 @@ sub checkReset {
   
   foreach my $name (keys %{$data{'unit'}}) {
     delete $data{'unit'}{$name}{'check'};
+    if ($::in{'game'} eq 'dx3') {
+      my $round_checks = normalize_dx3_round_checks($data{'unit'}{$name}{'roundChecks'});
+      foreach my $item (@{$round_checks}) {
+        $item->{'checked'} = 0;
+      }
+      $data{'unit'}{$name}{'roundChecks'} = $round_checks;
+    }
   }
   
   print $FH decode('utf8', encode_json \%data);
@@ -1001,6 +1096,17 @@ sub unitMake {
     if($new{'memo'}){ $result .= ($result ? '　' : '') . "<b>メモ</b>:$new{'memo'}"; }
   }
   $result = '' if $is_monster;
+  if ($::in{'game'} eq 'dx3') {
+    $new{'roundChecks'} = defined $dx3RoundChecksInput
+      ? $dx3RoundChecksInput
+      : normalize_dx3_round_checks($new{'roundChecks'});
+    $new{'roundChecksVisibility'} = defined $dx3RoundChecksVisibilityInput
+      ? $dx3RoundChecksVisibilityInput
+      : normalize_dx3_round_checks_visibility($new{'roundChecksVisibility'});
+    $new{'modifiers'} = defined $dx3ModifiersInput
+      ? $dx3ModifiersInput
+      : normalize_dx3_modifiers($new{'modifiers'});
+  }
   my $result_system;
   $result_system .= ($result_system ? ' | ' : '') . "$_>$new{'status'}{$_}" foreach (@{$new{'sttnames'}});
   my %new_secret = ();
@@ -1025,6 +1131,11 @@ sub unitMake {
   if($new{'url'}) { $result_system .= " | url>$new{'url'}"; }
   if($new{'memo'}){ $result_system .= " | memo>$new{'memo'}"; }
   $result_system .= ($result_system ? ' | ' : '') . "memoVisibility>$memo_visibility";
+  if ($::in{'game'} eq 'dx3') {
+    $result_system .= ($result_system ? ' | ' : '') . "roundChecksB64>" . encode_dx3_json_base64($new{'roundChecks'});
+    $result_system .= ($result_system ? ' | ' : '') . "roundChecksVisibility>$new{'roundChecksVisibility'}";
+    $result_system .= ($result_system ? ' | ' : '') . "modifiersB64>" . encode_dx3_json_base64($new{'modifiers'});
+  }
   if($new{'palette'}){ push(@adds, {'system'=>'palette'}); }
   $result_system = 'unit:('.$result_system.')';
   
@@ -1106,6 +1217,20 @@ sub unitCalcEdit {
     $memo_visibility_changed = ($memo_visibility ne $existing_memo_visibility);
   }
   $data{'unit'}{$set_name}{'memoVisibility'} = $memo_visibility;
+  if ($::in{'game'} eq 'dx3') {
+    $data{'unit'}{$set_name}{'roundChecks'} = normalize_dx3_round_checks($data{'unit'}{$set_name}{'roundChecks'});
+    $data{'unit'}{$set_name}{'roundChecksVisibility'} = normalize_dx3_round_checks_visibility($data{'unit'}{$set_name}{'roundChecksVisibility'});
+    $data{'unit'}{$set_name}{'modifiers'} = normalize_dx3_modifiers($data{'unit'}{$set_name}{'modifiers'});
+    if (defined $dx3RoundChecksInput) {
+      $data{'unit'}{$set_name}{'roundChecks'} = $dx3RoundChecksInput;
+    }
+    if (defined $dx3RoundChecksVisibilityInput) {
+      $data{'unit'}{$set_name}{'roundChecksVisibility'} = $dx3RoundChecksVisibilityInput;
+    }
+    if (defined $dx3ModifiersInput) {
+      $data{'unit'}{$set_name}{'modifiers'} = $dx3ModifiersInput;
+    }
+  }
   my $format_secret_change = sub {
     my ($diff_text, $before_value, $after_value) = @_;
     my $text = $diff_text // '';
@@ -1299,6 +1424,11 @@ sub unitCalcEdit {
     $result_system .= " | memo>$data{'unit'}{$set_name}{'memo'}" if $memo_flag;
     $result_system .= ($result_system ? ' | ' : '') . "memoVisibility>$memo_visibility";
     $result_system .= " | url>$data{'unit'}{$set_name}{'url'}" if $url_flag;
+    if ($::in{'game'} eq 'dx3') {
+      $result_system .= ($result_system ? ' | ' : '') . "roundChecksB64>" . encode_dx3_json_base64($data{'unit'}{$set_name}{'roundChecks'});
+      $result_system .= ($result_system ? ' | ' : '') . "roundChecksVisibility>$data{'unit'}{$set_name}{'roundChecksVisibility'}";
+      $result_system .= ($result_system ? ' | ' : '') . "modifiersB64>" . encode_dx3_json_base64($data{'unit'}{$set_name}{'modifiers'});
+    }
     $result_system = 'unit:('.$result_system.')';
     $data{'unit'}{$set_name}{'status'} = \%new;
     $data{'unit'}{$set_name}{'sttnames'} = \@status;
@@ -1440,3 +1570,7 @@ sub pictureSettingsUpdate {
 }
 
 1;
+
+
+
+

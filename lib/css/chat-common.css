@@ -454,6 +454,72 @@ body.rom #status #status-body > dl > dt {
     }
   }
 }
+#status #status-body > dl[data-name] > dd.details > ul.details > li[data-dx3-round-checks] {
+  width: 100%;
+  height: max-content;
+  clear: both;
+  padding-right: 0;
+
+  > .title {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    font-size: 80%;
+    line-height: 1.25;
+    margin-bottom: 0.2em;
+  }
+
+  > .title > .count {
+    opacity: 0.85;
+  }
+
+  > ul.dx3-round-checks-state-list {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.5em;
+    row-gap: 0.05em;
+  }
+
+  > ul.dx3-round-checks-state-list > li {
+    width: 100%;
+    height: 1.8rem;
+    display: grid;
+    grid-template-columns: 1.4em minmax(0, 1fr);
+    align-items: center;
+    background-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      transparent 85%,
+      rgba(128, 128, 128, 0.15) 85%,
+      rgba(128, 128, 128, 0.25) calc(100% - 1px),
+      transparent calc(100% - 1px),
+      transparent 100%
+    );
+  }
+
+  > ul.dx3-round-checks-state-list > li > .check {
+    display: inline-flex;
+    width: 1.4em;
+    justify-content: center;
+    align-items: center;
+  }
+
+  > ul.dx3-round-checks-state-list > li[data-checked="no"] > .check {
+    opacity: 0.5;
+  }
+
+  > ul.dx3-round-checks-state-list > li > .label {
+    min-width: 0;
+    font-size: 1.1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 #status #status-body > dl[data-name] > dd.details > ul.details > li.group {
   width: 100%;
   position: relative;
@@ -775,6 +841,11 @@ body.rom .sheet { display: none; }
   display: grid;
   grid-template-rows: auto auto minmax(min-content,1fr) auto;
   overflow-y: hidden;
+  min-height: 0;
+}
+.sheet:has(.dx3-extensions-area) .sheet-body {
+  grid-template-rows: auto auto auto minmax(min-content,1fr) auto;
+  overflow-y: auto;
 }
 .sheet-body h3 {
   margin-bottom: .1rem;
@@ -783,8 +854,12 @@ body.rom .sheet { display: none; }
 /* リモコン */
 .sheet-body .status-remocon-area {
   position: relative;
-  overflow-x: visible;
+  overflow-x: hidden;
   overflow-y: auto;
+  min-width: 0;
+}
+.sheet-body .status-remocon-area > * {
+  max-width: 100%;
 }
 .sheet-body .status-remocon-area > .button {
   position: absolute;
@@ -1079,12 +1154,15 @@ body.rom .sheet { display: none; }
   grid-template-columns: auto minmax(0, 1fr) max-content;
   align-items: center;
   column-gap: 0.3rem;
+  min-width: 0;
 }
 .sheet-body .status-remocon-area ul li.dice-button.memo > .memo-visibility {
   grid-column: 1 / 2;
 }
 .sheet-body .status-remocon-area ul li.dice-button.memo > textarea {
   grid-column: 2 / 3;
+  width: 100%;
+  min-width: 0;
 }
 .sheet-body .status-remocon-area ul li.dice-button.memo > button {
   grid-column: 3 / 4;
@@ -1101,7 +1179,24 @@ body.rom .sheet { display: none; }
   height: 1.5em;
 }
 .sheet-body .status-remocon-area ul.status-remocon-others {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: .3rem;
   margin-bottom: .2rem;
+  width: 100%;
+  max-width: 100%;
+}
+.sheet-body .status-remocon-area ul.status-remocon-others > li {
+  min-width: 0;
+}
+.sheet-body .status-remocon-area ul.status-remocon-others li.dice-button.memo {
+  grid-column: 1 / -1 !important;
+  width: 100%;
+}
+.sheet-body .status-remocon-area ul.status-remocon-others li.dice-button.checks {
+  grid-column: 1 / 2 !important;
+  width: max-content;
 }
 .sheet-body .status-remocon-area ul.status-remocon-others li {
   margin-top: .4rem;
@@ -1120,11 +1215,164 @@ body.rom .sheet { display: none; }
   opacity: 0.3;
 }
 .sheet-body .status-remocon-area ul.status-remocon-others li.dice-button.delete {
-  grid-column: span 4;
+  grid-column: 2 / 3 !important;
   width: max-content;
   margin-left: auto;
 }
 
+.sheet-body .dx3-extensions-area {
+  margin-top: 0.5rem;
+  padding-top: 0.25rem;
+  border-top: .1rem solid var(--border-color);
+  display: grid;
+  grid-template-rows: auto auto;
+  row-gap: .45rem;
+}
+.sheet-body .dx3-extensions-area .use-check-area,
+.sheet-body .dx3-extensions-area .buff-debuff-area {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto;
+  row-gap: .2rem;
+  min-width: 0;
+}
+.sheet-body .dx3-extensions-area .use-check-area > .button {
+  position: absolute;
+  top: .25em;
+}
+.sheet-body .dx3-extensions-area .use-check-area > .button.add { right: 3rem; }
+.sheet-body .dx3-extensions-area .use-check-area > .button.del { right: .5rem; }
+.sheet-body .dx3-extensions-area .dx3-round-check-visibility-controls {
+  display: grid;
+  grid-template-columns: max-content max-content max-content;
+  align-items: center;
+  column-gap: .3rem;
+  margin-bottom: .1rem;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-visibility-controls .bulk-label {
+  font-size: 1.1rem;
+  opacity: .9;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-visibility-controls .dx3-round-check-visibility-button {
+  min-width: 0;
+  padding: .12rem .45rem;
+  font-size: .95rem;
+  line-height: 1.2;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-visibility-controls .dx3-round-check-visibility-button.selected {
+  background: #22334f;
+  border-color: #6f8ab0;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.15);
+}
+.sheet-body .dx3-extensions-area .use-check-area h3,
+.sheet-body .dx3-extensions-area .buff-debuff-area h3 {
+  margin-bottom: .1rem;
+}
+.sheet-body .dx3-extensions-area ul.dx3-round-check-list,
+.sheet-body .dx3-extensions-area ul.dx3-modifier-list {
+  display: block !important;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.sheet-body .dx3-extensions-area ul.dx3-round-check-list > li,
+.sheet-body .dx3-extensions-area ul.dx3-modifier-list > li {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list li {
+  display: grid !important;
+  grid-template-columns: max-content minmax(0, 1fr) !important;
+  column-gap: .35rem;
+  align-items: center;
+  margin: 0;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list li + li {
+  margin-top: 0;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list input[type="text"] {
+  width: 100%;
+  min-width: 0;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-left: .15rem;
+}
+.sheet-body .dx3-extensions-area .dx3-modifier-header {
+  display: grid;
+  grid-template-columns: 6.8rem 4.3rem .5rem 4.3rem;
+  column-gap: .2rem;
+  row-gap: .2rem;
+  align-items: center;
+  justify-content: start;
+  margin-bottom: .2rem;
+}
+.sheet-body .dx3-extensions-area .dx3-modifier-header .column {
+  min-width: 0;
+  font-size: 1.3rem;
+  text-align: center;
+  opacity: .9;
+  line-height: 1.15;
+}
+.sheet-body .dx3-extensions-area .dx3-modifier-header .column:nth-of-type(1) { grid-column: 2; }
+.sheet-body .dx3-extensions-area .dx3-modifier-header .column:nth-of-type(2) { grid-column: 4; }
+.sheet-body .dx3-extensions-area .dx3-modifier-header button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  padding: .16rem .2rem;
+  font-size: .85rem;
+  line-height: 1.15;
+  border-radius: .35rem;
+}
+.sheet-body .dx3-extensions-area .dx3-modifier-header .clear-temporary { grid-column: 2; }
+.sheet-body .dx3-extensions-area .dx3-modifier-header .clear-all {
+  grid-column: 4;
+  padding-left: .08rem;
+  padding-right: .08rem;
+  letter-spacing: -0.02em;
+}
+.sheet-body .dx3-extensions-area .dx3-modifier-item {
+  display: grid !important;
+  grid-template-columns: 6.8rem 4.3rem .5rem 4.3rem !important;
+  column-gap: .2rem;
+  row-gap: .2rem;
+  align-items: center;
+  justify-content: start;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+}
+.sheet-body .dx3-extensions-area .dx3-modifier-item + .dx3-modifier-item {
+  margin-top: 0;
+}
+.sheet-body .dx3-extensions-area .dx3-modifier-item > .label {
+  grid-column: 1;
+  font-size: 1.3rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+.sheet-body .dx3-extensions-area .dx3-modifier-item input {
+  width: 100%;
+  min-width: 0;
+  font-size: 1.2rem;
+  text-align: right;
+  padding-right: .4rem;
+}
+.sheet-body .dx3-extensions-area .dx3-modifier-item input.temporary { grid-column: 2; }
+.sheet-body .dx3-extensions-area .dx3-modifier-item input.permanent { grid-column: 4; }
 .status-manipulator {
   display: block;
   padding: 0.75rem;
@@ -3008,3 +3256,10 @@ body .pcr-app .pcr-interaction .color-name {
   border-radius: 5px;
   font-weight: bold;
 }
+
+
+
+
+
+
+
