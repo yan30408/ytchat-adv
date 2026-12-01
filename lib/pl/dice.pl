@@ -17,7 +17,10 @@ sub diceCheck {
   $comm =~ s/&lt;/</;
   $comm =~ s/<br>/ /;
   $comm =~ tr/ａ-ｚＡ-Ｚ０-９＋－＊／＾＠＄＃（）＜＞、＝！：｜/a-zA-Z0-9\+\-\*\/\^@\$#\(\)<>,=!:\|/;
-  if   ($comm =~ /^[0-9\+\-\*\/()〔~〕minmax]*[0-9]+\)?D\(?([0-9\+\-\*\/@<>:=|\[〔~〕minmax]|\s|$)/i){ return diceRoll($comm), 'dice'; }
+  # DX3のdx/r判定式は汎用ダイス記法より先に解釈する
+  # （汎用側の文字クラス〔~〕minmaxに「dx」のxが誤マッチし、dxRollに到達しなくなるため）
+  if($::in{'game'} eq 'dx3' && $comm =~ /^[0-9\+\-\*\/()]+(?:r|dx)/i){ require './lib/pl/dice/dx3.pl'; return dxRoll($comm), 'dice:dx'; }
+  elsif($comm =~ /^[0-9\+\-\*\/()〔~〕minmax]*[0-9]+\)?D\(?([0-9\+\-\*\/@<>:=|\[〔~〕minmax]|\s|$)/i){ return diceRoll($comm), 'dice'; }
   elsif($comm =~ /^[0-9]*\@/){ return shuffleRoll($comm); }
   elsif($::in{'game'} eq 'sw2' && $comm =~ /^[^\s]*\$(?:貫通|突破)/) {
     require './lib/pl/dice/sw2.pl';
@@ -62,7 +65,6 @@ sub diceCheck {
     elsif($comm =~ /^-ER([0-9]*)(?:\s|$)/i)   { require './lib/pl/dice/dx3.pl'; return encroachRoll($1,1); }
     elsif($comm =~ /^RE([0-9]*)(?:\s|$)/i)    { require './lib/pl/dice/dx3.pl'; return resurrectRoll($1); }
     elsif($comm =~ /^\+RE([0-9]*)(?:\s|$)/i)  { require './lib/pl/dice/dx3.pl'; return resurrectRoll($1,1); }
-    elsif($comm =~ /^[0-9\+\-\*\/()]+(r|dx)/i){ require './lib/pl/dice/dx3.pl'; return dxRoll($comm), 'dice:dx'; }
   }
   # BLOODORIUM
   elsif($::in{'game'} =~ /^bloodorium/){

@@ -557,8 +557,13 @@ else {
   }
   # BCDice処理 ----------
   elsif($::in{'bcdice'}){
-    $::in{'comm'} =~ s/^(.*?(?:\s|$))//;
-    $::in{'info'} = $::in{'bcdice'}.'<<'.$1;
+    my ($plain, $tips) = dicePlainText($::in{'comm'});
+    $plain =~ /^(.*?(?:\s|$))/;
+    my $code = $1;
+    my $end = diceRawOffset(length($code), $tips);
+    my $rawCode = substr($::in{'comm'}, 0, $end);
+    $::in{'comm'} = substr($::in{'comm'}, $end);
+    $::in{'info'} = diceAnnotateResult($::in{'bcdice'}, $rawCode).'<<'.$code;
     $::in{'system'} = 'dice';
   }
   # ダイス処理 ----------
@@ -573,32 +578,180 @@ else {
 error('書き込む情報がありません') if ($::in{'comm'} eq '' && $::in{'info'} eq '' && $::in{'system'} eq '');
 
 # ダイスコード確認 ----------
+sub dicePlainText {
+  my $text = shift;
+  my @tips;
+  return ($text, \@tips) if $::in{'game'} ne 'dx3';
+
+  my $plain = '';
+  my $last = 0;
+  while ($text =~ /&lt;tip&gt;(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)=&gt;.*?&lt;\/tip&gt;/gi) {
+    $plain .= substr($text, $last, $-[0] - $last);
+    push @tips, [length($plain), length($1), $+[0] - $-[0]];
+    $plain .= $1;
+    $last = $+[0];
+  }
+  $plain .= substr($text, $last);
+  return ($plain, \@tips);
+}
+
+sub diceRawOffset {
+  my ($offset, $tips) = @_;
+  my $raw = $offset;
+  foreach my $tip (@$tips) {
+    last if $offset <= $tip->[0];
+    $raw += $tip->[2] - $tip->[1];
+  }
+  return $raw;
+}
+
+sub diceComputedTooltip {
+  my ($value, $label, $expression, $raw) = @_;
+  my @descriptions;
+  while ($raw =~ /&lt;tip&gt;-?\d+(?:\.\d+)?(?:e[+-]?\d+)?=&gt;(.*?)&lt;\/tip&gt;/gi) {
+    push @descriptions, $1;
+  }
+  return $value if !@descriptions;
+  return "&lt;tip&gt;${value}=&gt;${label}=${expression}; " . join('; ', @descriptions) . '&lt;/tip&gt;';
+}
+
+sub diceNormalizeText {
+  my $text = shift;
+  $text =~ tr/ａ-ｚＡ-Ｚ０-９＋－＊／＾＠＄＃（）＜＞、＝！：｜/a-zA-Z0-9\+\-\*\/\^@\$#\(\)<>,=!:\|/;
+  return $text;
+}
+
+sub diceDisplayModifier {
+  my $display = shift;
+  $display =~ s{(&lt;tip&gt;.*?&lt;/tip&gt;)|([ａ-ｚＡ-Ｚ０-９＋－＊／＾＠＄＃（）＜＞、＝！：｜])}
+    {defined $1 ? $1 : diceNormalizeText($2)}gei;
+  while (1) {
+    my ($plain, $tips) = dicePlainText($display);
+    last if $plain !~ /\(([0-9+\-*\/]+?)\)/;
+    my ($start, $end, $expression) = ($-[0], $+[0], $1);
+    my $rawStart = diceRawOffset($start, $tips);
+    my $rawEnd = diceRawOffset($end, $tips);
+    my $raw = substr($display, $rawStart, $rawEnd - $rawStart);
+    my $value = int(calc($expression));
+    substr($display, $rawStart, $rawEnd - $rawStart) =
+      diceComputedTooltip($value, '修正の式', $expression, $raw);
+  }
+  return $display;
+}
+
+sub diceAnnotateResult {
+  my ($result, $rawCode) = @_;
+  return $result if $rawCode !~ /&lt;tip&gt;/i || $::in{'game'} ne 'dx3';
+
+  $rawCode =~ s/^\s+|\s+$//g;
+  my ($plain, $tips) = dicePlainText($rawCode);
+  $plain = diceNormalizeText($plain);
+
+  if ($result =~ /^判定値\d+ C値\d+/ && $plain =~ /^
+      ([0-9+\-*\/()]+) (?:r|dx)
+      (?:([0-9]+|\([0-9+\-*\/()]+\)))?
+      (?:([+\-][0-9+\-*\/()]+))?
+      (?:@([0-9+\-*\/()]+)|@\(([0-9+\-*\/()]+)\)|\[([0-9+\-*\/()]+)\])?
+      (?:(?:&gt;=|>=)[0-9+\-*()]*)?
+      $/ix) {
+    my $modifier = $3;
+    if (defined $modifier) {
+      my $start = diceRawOffset($-[3], $tips);
+      my $end = diceRawOffset($+[3], $tips);
+      my $rawTail = substr($rawCode, $start, $end - $start);
+      if ($rawTail =~ /&lt;tip&gt;/i) {
+        my $tail = parenthesisCalc($modifier);
+        if ($tail ne '') {
+          my $displayTail = diceDisplayModifier($rawTail);
+          my ($displayPlain) = dicePlainText($displayTail);
+          if ($displayPlain eq $tail) {
+            $result =~ s/(\][ \t]*)\Q$tail\E(?=[ \t]*=)/$1$displayTail/;
+          }
+        }
+      }
+    }
+
+    return $result;
+  }
+
+  my $lastDiceEnd;
+  while ($plain =~ /\d+\)?d/gi) {
+    my $end = $+[0];
+    if (substr($plain, $end, 1) eq '(') {
+      my $depth = 0;
+      while ($end < length($plain)) {
+        my $char = substr($plain, $end++, 1);
+        $depth++ if $char eq '(';
+        $depth-- if $char eq ')';
+        last if $depth == 0;
+      }
+    } else {
+      $end++ while substr($plain, $end, 1) =~ /[0-9]/;
+    }
+    if (substr($plain, $end, 1) eq '@') {
+      $end++;
+      $end++ while substr($plain, $end, 1) =~ /[0-9]/;
+    }
+    $lastDiceEnd = $end;
+  }
+  if (defined $lastDiceEnd) {
+    my $rawOffset = diceRawOffset($lastDiceEnd, $tips);
+    my $rawAfterDice = substr($rawCode, $rawOffset);
+    return $result if $rawAfterDice !~ /&lt;tip&gt;/i;
+
+    my $afterDice = substr($plain, $lastDiceEnd);
+    if ($afterDice =~ /^([+\-][0-9+\-*\/()]+)$/) {
+      my $tail = parenthesisCalc($1);
+      if ($tail ne '') {
+        my $displayTail = diceDisplayModifier($rawAfterDice);
+        my ($displayPlain) = dicePlainText($displayTail);
+        if ($displayPlain eq $tail) {
+          my $count = ($result =~ s/(\][ \t]*)\Q$tail\E(?=[ \t]*=)/$1$displayTail/g);
+          return $result if $count;
+        }
+      }
+    }
+    $rawCode = substr($plain, 0, $lastDiceEnd) . $rawAfterDice;
+  }
+
+  return $result . '<br>式：' . $rawCode;
+}
+
 sub diceCodeCheck {
+  my ($comm, $tips) = dicePlainText($::in{'comm'});
   # ダイス処理
-  if($::in{'comm'} =~ /^(?:
+  if($comm =~ /^(?:
       [\@＠\$＄\#＃]
     | [a-zａ-ｚA-ZＡ-Ｚ0-9０-９\+＋\-－\*＊\/／\^＾\@＠\$＄#＃()（）⌈⌉⌊⌋〔~〕minmaxΣ∑]{2,}
     | 威力[0-9] | [rk][ァ-ヴ] | 成長
   )/ix
-    || $::in{'comm'} =~ /^[^\s]*\$(?:貫通|突破)/
+    || $comm =~ /^[^\s]*\$(?:貫通|突破)/
   ){
     require './lib/pl/dice.pl';
     my $code;
-    ($::in{'info'}, $::in{'system'}, $code) = diceCheck($::in{'comm'});
+    ($::in{'info'}, $::in{'system'}, $code) = diceCheck($comm);
     if($::in{'info'}){
       if (defined($code)) {
-        $::in{'comm'} = trimSpaces(substr($::in{'comm'}, length($code)));
+        my $end = diceRawOffset(length($code), $tips);
+        my $rawCode = substr($::in{'comm'}, 0, $end);
+        $::in{'comm'} = trimSpaces(substr($::in{'comm'}, $end));
+        $::in{'info'} = diceAnnotateResult($::in{'info'}, $rawCode);
         $::in{'info'} .= '<<'.$code;
       } else {
-        $::in{'comm'} =~ s/^(.*?(?:\s|$))//;
+        $comm =~ /^(.*?(?:\s|$))/;
+        my $diceCode = $1;
+        my $end = diceRawOffset(length($diceCode), $tips);
+        my $rawCode = substr($::in{'comm'}, 0, $end);
+        $::in{'comm'} = substr($::in{'comm'}, $end);
         $::in{'comm'} = '' if $::in{'system'} eq 'dice:calc' && $::in{'comm'} =~ /^[=＝]$/;
-        $::in{'info'} .= '<<'.$1;
+        $::in{'info'} = diceAnnotateResult($::in{'info'}, $rawCode);
+        $::in{'info'} .= '<<'.$diceCode;
       }
       return $::in{'info'};
     }
   }
   # ダイス末尾マッチ
-  if($::in{'comm'} =~ /\s((?:
+  if($comm =~ /\s((?:
       [\@＠\$＄\#＃]
     | [a-zａ-ｚA-ZＡ-Ｚ0-9０-９\+＋\-－\*＊\/／\^＾\@＠\$＄#＃()（）⌈⌉⌊⌋〔~〕minmaxΣ∑]{2,}
     | 威力 | [rk][ァ-ヴ] | 成長
@@ -609,12 +762,21 @@ sub diceCodeCheck {
     ($::in{'info'}, $::in{'system'}, $code) = diceCheck($1);
     if($::in{'info'}){
       if (defined($code)) {
-        $::in{'comm'} = trimSpaces(substr($::in{'comm'}, 0, length($::in{'comm'}) - length($code)));
+        my $offset = length($comm) - length($code);
+        my $start = diceRawOffset($offset, $tips);
+        my $rawCode = substr($::in{'comm'}, $start);
+        $::in{'comm'} = trimSpaces(substr($::in{'comm'}, 0, $start));
+        $::in{'info'} = diceAnnotateResult($::in{'info'}, $rawCode);
         $::in{'info'} .= '<<'.$code;
       } else {
-        $::in{'comm'} =~ s/\s((?!.*\s).*)$//;
+        $comm =~ /\s((?!.*\s).*)$/;
+        my $diceCode = $1;
+        my $start = diceRawOffset($-[0], $tips);
+        my $rawCode = substr($::in{'comm'}, $start);
+        $::in{'comm'} = substr($::in{'comm'}, 0, $start);
         $::in{'comm'} = '' if $::in{'system'} eq 'dice:calc' && $::in{'comm'} =~ /^[=＝]$/;
-        $::in{'info'} .= '<<'.$1;
+        $::in{'info'} = diceAnnotateResult($::in{'info'}, $rawCode);
+        $::in{'info'} .= '<<'.$diceCode;
       }
       return $::in{'info'};
     }
