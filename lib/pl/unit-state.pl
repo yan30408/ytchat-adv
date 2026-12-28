@@ -128,11 +128,10 @@ sub parseStateTargetUnits {
 
     my @units = ();
 
-    for my $part (split(/\s+|\s+/, $source)) {
-        if ($part =~ /^\s*unit\s*:\s*(.+?)\s*$/) {
-            my $unitName = $1;
-            push(@units, $unitName);
-        }
+    while ($source =~ /unit\s*:\s*(.+?)(?=\s*(?:\||$))/g) {
+        my $unitName = $1;
+        $unitName =~ s/^\s+|\s+$//g;
+        push(@units, $unitName) if $unitName ne '';
     }
 
     return \@units;
