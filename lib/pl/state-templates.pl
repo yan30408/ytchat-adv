@@ -1010,6 +1010,34 @@ our @stateTemplates = (
         ],
     },
     {
+        'gameName' => 'DX3rd',
+        'categories' => [
+          {
+            'categoryName' => 'バッドステータス',
+            'states' => [
+              {'name' => '重圧', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => '「タイミング：オートアクション」のエフェクトを使用できない\n［回復］マイナーアクションかメジャーアクションを使用する'},
+              {'name' => '硬直', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => '全力移動および戦闘移動を行えない\n［回復］マイナーアクションかメジャーアクションを使用する'},
+              {'name' => '邪毒', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => 'クリンナッププロセスのたびに［邪毒ランク×3］点のＨＰダメージを受ける\n［回復］アイテムまたはエフェクトでのみ回復できる'},
+              {'name' => '放心', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '1R', 'description' => '行うすべての判定のダイスが2個減少する'},
+              {'name' => '憎悪：○○', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => '指定されたキャラクター（○○）に対して攻撃を行う\n［回復］対象に攻撃を1回行う、または対象に攻撃できない状況だとＧＭが判断した場合に自動回復する'},
+              {'name' => '暴走', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => 'ガードを含むあらゆるリアクションとカバーリングができない\n［回復］マイナーアクションかメジャーアクションを使用する'},
+              {'name' => '変異暴走：解放', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => '【行動値】が0となる（いかなる効果によっても0から変更することはできない）\n［回復］マイナーアクションかメジャーアクションを使用する'},
+              {'name' => '変異暴走：吸血', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => 'HPを一切回復できなくなる\n［回復］マイナーアクションかメジャーアクションを使用するか、戦闘不能になる'},
+              {'name' => '変異暴走：飢餓', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => 'あらゆる判定ダイスは-5個される\n［回復］マイナーアクションかメジャーアクションを使用する'},
+              {'name' => '変異暴走：殺戮', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => 'ガードを含むあらゆるリアクションとカバーリングができない\nメジャーアクションでは他のキャラクターを攻撃するか、行動を放棄するしかできない\n［回復］マイナーアクションかメジャーアクションを使用する'},
+              {'name' => '変異暴走：破壊', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => '可能な限り最大数の対象を選ばなくてはならない（範囲選択には仲間も含む）\n［回復］マイナーアクションかメジャーアクションを使用する'},
+              {'name' => '変異暴走：加虐', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => 'あらゆる攻撃で与えるダメージが-20される\n［回復］マイナーアクションかメジャーアクションを使用する'},
+              {'name' => '変異暴走：嫌悪', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => '同じエンゲージに他のキャラクターがいる限り、あらゆる判定の達成値を-10\n［回復］マイナーアクションかメジャーアクションを使用する'},
+              {'name' => '変異暴走：闘争', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => 'ガードを含むあらゆるリアクションとカバーリングができない\n［回復］メジャーアクションを使用する'},
+              {'name' => '変異暴走：妄想', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => 'ガードを含むあらゆるリアクションとカバーリングができない\n【行動値】が-10される\n［回復］マイナーアクションかメジャーアクションを使用する'},
+              {'name' => '変異暴走：自傷', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '効果適用まで', 'description' => '即座に5Dのダメージを受ける'},
+              {'name' => '変異暴走：恐怖', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => 'ガードを含むあらゆるリアクションとカバーリングができない\n同時にバッドステータスの硬直も受ける\n［回復］マイナーアクションかメジャーアクションを使用する'},
+              {'name' => '変異暴走：憎悪', 'icon' => {'category' => '汎用', 'direction' => 'debuff'}, 'duration' => '解除まで', 'description' => 'ガードを含むあらゆるリアクションとカバーリングができない\nなんらかの攻撃によって1点でもHPダメージを受けた際にその対象に憎悪を受ける\n［回復］マイナーアクションかメジャーアクションを使用する'},
+            ],
+          },
+        ],
+    },
+    {
         'gameName' => 'FFXIV',
         'categories' => [
           {
