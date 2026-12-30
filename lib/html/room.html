@@ -916,7 +916,7 @@
   <dialog id="dialog-memo" class="box logs modal"></dialog>
   <dialog id="dialog-picture-crop" class="box modal picture-crop">
     <h3>発言者画像の表示位置調整</h3>
-    <p class="description">円の中に表示したい範囲へ画像をドラッグして合わせます。</p>
+    <p class="description">円の中に表示したい範囲へ画像をドラッグし、必要なら拡大率を調整します。</p>
     <div class="picture-crop-preview-shell">
       <div class="picture-crop-preview-viewport">
         <div class="picture-crop-preview-image"></div>
@@ -924,6 +924,12 @@
       <div class="picture-crop-preview-mask"></div>
     </div>
     <p class="picture-crop-position-view">X:<span class="value-x">50.0</span>% / Y:<span class="value-y">50.0</span>%</p>
+    <div class="picture-crop-zoom-view">
+      <label>拡大率
+        <input class="picture-crop-zoom-range" type="range" min="1" max="8" step="0.01" value="1">
+      </label>
+      <span class="value"><span class="value-zoom">1.00</span>x</span>
+    </div>
     <div class="picture-crop-buttons">
       <button type="button" class="reset">リセット</button>
       <button type="button" class="cancel">キャンセル</button>

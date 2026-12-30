@@ -56,7 +56,7 @@
   </script>
   <style>
   <TMPL_LOOP MessagePictureList>
-    .picture[data-picture-id="<TMPL_VAR PICTURE_ID>"] > span { background-image: url("<TMPL_VAR URL>"); background-position: <TMPL_VAR POS_X>% <TMPL_VAR POS_Y>%; }
+    .picture[data-picture-id="<TMPL_VAR PICTURE_ID>"] > span > span { background-image: url("<TMPL_VAR URL>"); background-position: calc(50% + (var(--picture-size) * (<TMPL_VAR POS_X> - 50) / 100)) calc(50% + (var(--picture-size) * (<TMPL_VAR POS_Y> - 50) / 100)); background-size: cover; transform: scale(<TMPL_VAR POS_Z>); }
   </TMPL_LOOP>
   </style>
 </head>
@@ -160,7 +160,7 @@
   <div class="logs logs-font">
     <TMPL_LOOP Logs>
     <dl id="line-<TMPL_VAR NUM>"<TMPL_IF CLASS> class="<TMPL_VAR CLASS>"</TMPL_IF> data-user="<TMPL_VAR USER>" data-user-id="<TMPL_VAR USER_ID>" data-tab="<TMPL_VAR TAB>" data-tab-name="<TMPL_VAR TABNAME>">
-      <TMPL_IF PICTURE_ID><dt class="picture" data-picture-id="<TMPL_VAR PICTURE_ID>"><span></span></dt></TMPL_IF>
+      <TMPL_IF PICTURE_ID><dt class="picture" data-picture-id="<TMPL_VAR PICTURE_ID>"><span><span></span></span></dt></TMPL_IF>
       <dt <TMPL_IF COLOR>style="color:<TMPL_VAR COLOR>"</TMPL_IF>><TMPL_VAR NAME></dt>
 <TMPL_LOOP LogsDD><TMPL_IF COMM>      <dd class="comm" data-date="<TMPL_VAR DATE>"><TMPL_VAR COMM></dd>
 </TMPL_IF><TMPL_IF INFO>      <dd class="info <TMPL_VAR TYPE>" data-date="<TMPL_VAR DATE>"<TMPL_IF GAME> data-game="<TMPL_VAR GAME>"</TMPL_IF>><TMPL_VAR INFO></dd>

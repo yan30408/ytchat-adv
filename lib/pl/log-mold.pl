@@ -159,7 +159,8 @@ foreach (<$FH>){
       my $pictureUrl = resolveCloudAssetUrl($pictureData->{'url'}, 'log');
       my $positionX = normalizePicturePosition($pictureData->{'x'}, 50);
       my $positionY = normalizePicturePosition($pictureData->{'y'}, 50);
-      my $pictureKey = join('\x1f', $pictureUrl, $positionX, $positionY);
+      my $pictureZoom = normalizePictureZoom($pictureData->{'zoom'}, 1);
+      my $pictureKey = join('\x1f', $pictureUrl, $positionX, $positionY, $pictureZoom);
 
       if (!$messagePictures{$pictureKey}) {
         my $newId = scalar(keys(%messagePictures)) + 1;
@@ -168,6 +169,7 @@ foreach (<$FH>){
           'url' => $pictureUrl,
           'x' => $positionX,
           'y' => $positionY,
+          'zoom' => $pictureZoom,
         };
       }
       $pictureId = $messagePictures{$pictureKey};
@@ -440,6 +442,7 @@ foreach my $id (sort { $a <=> $b } keys(%messagePictureStyles)) {
         'URL' => $style->{'url'},
         'POS_X' => sprintf('%.3f', $style->{'x'}),
         'POS_Y' => sprintf('%.3f', $style->{'y'}),
+        'POS_Z' => sprintf('%.3f', normalizePictureZoom($style->{'zoom'}, 1)),
       }
   );
 }
@@ -605,8 +608,8 @@ sub normalizePicturePosition {
   return $fallback if $value !~ /^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/;
 
   $value += 0;
-  $value = 0 if $value < 0;
-  $value = 100 if $value > 100;
+  $value = -200 if $value < -200;
+  $value = 200 if $value > 200;
   return $value;
 }
 sub normalizePictureZoom {
