@@ -145,7 +145,16 @@ foreach($reverseOn ? (reverse <$FH>) : <$FH>) {
   
   my $picture;
   if ($comm =~ s/\s*(?:<|&lt;)picture:\s*(.+?)?\s*(?:>|&gt;)\s*//) {
-    $picture = $1 if defined($1) && $1 ne 'none';
+    my $rawPicture = defined($1) ? $1 : '';
+    $rawPicture =~ s/^\s+//;
+    $rawPicture =~ s/\s+$//;
+
+    if ($rawPicture eq 'none') {
+      $picture = 'none';
+    }
+    elsif ($rawPicture ne '') {
+      $picture = $rawPicture;
+    }
   }
   
   my $line  = '{'
@@ -156,7 +165,7 @@ foreach($reverseOn ? (reverse <$FH>) : <$FH>) {
     . ',"userName":"'.$username.'"'
     . ',"name":"'    .$name.'"'
     . ',"color":"'   .$color.'"'
-    . ',"picture":"' .$picture.'"'
+    . ',"picture":"' .(defined $picture ? $picture : '').'"'
     . ',"comm":"'    .$comm.'"'
     . ($info   ? ',"info":"'   .$info.   '"' : '')
     . ($code   ? ',"code":"'   .$code.   '"' : '')

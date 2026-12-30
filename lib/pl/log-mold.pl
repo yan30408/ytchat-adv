@@ -118,6 +118,7 @@ my %stat_count;
 my %user_color;
 my $tagconvert_on = %logconfig ? 1 : $::in{"log"} ? 0 : 1;
 my %messagePictures;
+my %messagePictureStyles;
 
 sysopen (my $FH, $logfile, O_RDONLY) or $error_flag = 1;
 foreach (<$FH>){
@@ -153,12 +154,23 @@ foreach (<$FH>){
   
   my $pictureId;
   if ($comm =~ s/\s*(?:<|&lt;)picture:\s*(.+?)\s*(?:>|&gt;)\s*//) {
-    my $pictureUrl = $1;
-    if ($pictureUrl ne 'none') {
-      $pictureUrl = resolveCloudAssetUrl($pictureUrl, 'log');
+    my $pictureData = parseMessagePictureValue($1);
+    if ($pictureData->{'url'} ne '') {
+      my $pictureUrl = resolveCloudAssetUrl($pictureData->{'url'}, 'log');
+      my $positionX = normalizePicturePosition($pictureData->{'x'}, 50);
+      my $positionY = normalizePicturePosition($pictureData->{'y'}, 50);
+      my $pictureKey = join('\x1f', $pictureUrl, $positionX, $positionY);
 
-      $messagePictures{$pictureUrl} = scalar(keys(%messagePictures)) + 1 unless ($messagePictures{$pictureUrl});
-      $pictureId = $messagePictures{$pictureUrl};
+      if (!$messagePictures{$pictureKey}) {
+        my $newId = scalar(keys(%messagePictures)) + 1;
+        $messagePictures{$pictureKey} = $newId;
+        $messagePictureStyles{$newId} = {
+          'url' => $pictureUrl,
+          'x' => $positionX,
+          'y' => $positionY,
+        };
+      }
+      $pictureId = $messagePictures{$pictureKey};
     }
   }
   
@@ -419,7 +431,18 @@ push(@sheet_list,{ 'NAME' => $_, 'URL' => $sheets{$_} }) foreach @sheet_names;
 $ROOM->param(SheetList => \@sheet_list);
 
 my @message_picture_list;
-push(@message_picture_list, { 'PICTURE_ID' => $messagePictures{$_}, 'URL' => $_ }) foreach keys(%messagePictures);
+foreach my $id (sort { $a <=> $b } keys(%messagePictureStyles)) {
+  my $style = $messagePictureStyles{$id};
+  push(
+      @message_picture_list,
+      {
+        'PICTURE_ID' => $id,
+        'URL' => $style->{'url'},
+        'POS_X' => sprintf('%.3f', $style->{'x'}),
+        'POS_Y' => sprintf('%.3f', $style->{'y'}),
+      }
+  );
+}
 $ROOM->param(MessagePictureList => \@message_picture_list);
 
 ## 出目統計
@@ -574,6 +597,79 @@ return $ROOM->output;
 
 ###################
 ### サブルーチン
+sub normalizePicturePosition {
+  my ($value, $fallback) = @_;
+  $fallback = 50 if !defined $fallback;
+
+  return $fallback if !defined $value;
+  return $fallback if $value !~ /^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/;
+
+  $value += 0;
+  $value = 0 if $value < 0;
+  $value = 100 if $value > 100;
+  return $value;
+}
+sub normalizePictureZoom {
+  my ($value, $fallback) = @_;
+  $fallback = 1 if !defined $fallback;
+
+  return $fallback if !defined $value;
+  return $fallback if $value !~ /^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/;
+
+  $value += 0;
+  $value = 1 if $value < 1;
+  $value = 8 if $value > 8;
+  return $value;
+}
+sub decodePictureUriComponent {
+  my $value = shift;
+  $value = '' if !defined $value;
+
+  $value =~ s/\+/ /g;
+  $value =~ s/%([0-9A-Fa-f]{2})/chr(hex($1))/eg;
+  return $value;
+}
+sub parseMessagePictureValue {
+  my $rawValue = shift;
+  my %result = (
+    'url' => '',
+    'x' => 50,
+    'y' => 50,
+    'zoom' => 1,
+  );
+
+  return \%result if !defined $rawValue;
+
+  my $valueText = $rawValue;
+  $valueText =~ s/^\s+//;
+  $valueText =~ s/\s+$//;
+  return \%result if $valueText eq '' || $valueText eq 'none';
+
+  if ($valueText !~ /^v1\|/) {
+    $result{'url'} = $valueText;
+    return \%result;
+  }
+
+  foreach my $part (split(/\|/, $valueText)) {
+    next if $part !~ /^([^=]+)=(.*)$/;
+    my ($key, $value) = ($1, $2);
+
+    if ($key eq 'u') {
+      $result{'url'} = decodePictureUriComponent($value);
+    }
+    elsif ($key eq 'x') {
+      $result{'x'} = normalizePicturePosition($value, 50);
+    }
+    elsif ($key eq 'y') {
+      $result{'y'} = normalizePicturePosition($value, 50);
+    }
+    elsif ($key eq 'z' || $key eq 'zoom') {
+      $result{'zoom'} = normalizePictureZoom($value, 1);
+    }
+  }
+
+  return \%result;
+}
 sub diceStat {
   my $game  = shift;
   my $user  = shift;

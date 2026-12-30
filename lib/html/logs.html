@@ -56,7 +56,7 @@
   </script>
   <style>
   <TMPL_LOOP MessagePictureList>
-    .picture[data-picture-id="<TMPL_VAR PICTURE_ID>"] > span { background-image: url("<TMPL_VAR URL>"); }
+    .picture[data-picture-id="<TMPL_VAR PICTURE_ID>"] > span { background-image: url("<TMPL_VAR URL>"); background-position: <TMPL_VAR POS_X>% <TMPL_VAR POS_Y>%; }
   </TMPL_LOOP>
   </style>
 </head>

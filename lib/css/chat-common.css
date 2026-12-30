@@ -1568,10 +1568,41 @@ body.rom .sheet { display: none; }
 .sheet-body .message-picture-area > .picture-list > li:not(:last-child) {
   margin-bottom: 0.25em;
 }
+.sheet-body .message-picture-area > .picture-list > li {
+  position: relative;
+}
 .sheet-body .message-picture-area > .picture-list > li > label {
   display: grid;
   grid-template-columns: auto 1fr;
   width: 100%;
+}
+.sheet-body .message-picture-area > .picture-list > li > label.picture-name {
+  padding-right: 7.6em;
+}
+.sheet-body .message-picture-area > .picture-list > li > label.picture-url {
+  margin-top: 0.15em;
+}
+.sheet-body .message-picture-area > .picture-list > li.default > .picture-default-name {
+  margin: 0;
+  padding-right: 7.6em;
+  min-height: 2.05em;
+  line-height: 2.05em;
+}
+.sheet-body .message-picture-area > .picture-list > li.default > label.picture-name,
+.sheet-body .message-picture-area > .picture-list > li.default > label.picture-url {
+  display: none;
+}
+.sheet-body .message-picture-area > .picture-list > li > .picture-actions {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.sheet-body .message-picture-area > .picture-list > li > .picture-actions > .picture-crop-button {
+  min-height: 2.05em;
+  min-width: 7.2em;
+  padding: 0.1em 0.6em;
+  font-size: 0.84em;
+  line-height: 1.2;
 }
 
 /* パレット */
@@ -3239,6 +3270,77 @@ body.rom #ready-list {
 
 dialog.modal.message-templates {
   --modal-max-height: 80vh;
+}
+dialog.modal.picture-crop {
+  min-width: 24em;
+  max-width: min(40em, 94vw);
+  user-select: none;
+}
+dialog.modal.picture-crop > .description {
+  margin-top: 0;
+  margin-bottom: 0.6em;
+  font-size: 0.9em;
+  opacity: 0.85;
+}
+dialog.modal.picture-crop .picture-crop-preview-shell {
+  position: relative;
+  width: min(28em, 72vw);
+  height: min(28em, 72vw);
+  max-width: min(60vh, 70vw);
+  max-height: min(60vh, 70vw);
+  margin: 0 auto;
+}
+dialog.modal.picture-crop .picture-crop-preview-viewport,
+dialog.modal.picture-crop .picture-crop-preview-mask {
+  position: absolute;
+  inset: 0;
+}
+dialog.modal.picture-crop .picture-crop-preview-viewport {
+  overflow: hidden;
+  border-radius: 0.6em;
+  background: linear-gradient(45deg, rgba(90,100,120,0.15) 25%, transparent 25%, transparent 75%, rgba(90,100,120,0.15) 75%, rgba(90,100,120,0.15)),
+              linear-gradient(45deg, rgba(90,100,120,0.15) 25%, transparent 25%, transparent 75%, rgba(90,100,120,0.15) 75%, rgba(90,100,120,0.15));
+  background-size: 1.2em 1.2em;
+  background-position: 0 0, 0.6em 0.6em;
+  cursor: grab;
+}
+dialog.modal.picture-crop .picture-crop-preview-viewport.dragging {
+  cursor: grabbing;
+}
+dialog.modal.picture-crop .picture-crop-preview-image {
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+}
+dialog.modal.picture-crop .picture-crop-preview-mask {
+  pointer-events: none;
+  background: radial-gradient(circle closest-side at 50% 50%, transparent 98.5%, rgba(255,255,255,0.9) 99.1%, rgba(0,0,0,0.62) 100%);
+}
+dialog.modal.picture-crop .picture-crop-position-view {
+  margin: 0.7em 0 0;
+  text-align: center;
+  font-size: 0.85em;
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+}
+dialog.modal.picture-crop .picture-crop-position-view .value-x,
+dialog.modal.picture-crop .picture-crop-position-view .value-y {
+  display: inline-block;
+  min-width: 3.9em;
+  text-align: right;
+}
+dialog.modal.picture-crop .picture-crop-buttons {
+  margin-top: 0.8em;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6em;
+}
+dialog.modal.picture-crop .picture-crop-buttons > button {
+  min-width: 5em;
+  min-height: 2.2em;
+  line-height: 1;
 }
 .message-template-list {
   width: 100%;
