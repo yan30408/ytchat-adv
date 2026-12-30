@@ -85,6 +85,112 @@ sub make_default_dx3_modifiers {
   return {'temporary' => \%temporary, 'permanent' => \%permanent};
 }
 
+sub normalize_dx3_round_check_scope {
+  my $raw = shift;
+  my $text = defined $raw ? lc("$raw") : '';
+  return 'scene' if $text eq 'scene';
+  return 'scenario' if $text eq 'scenario';
+  return 'round';
+}
+
+sub normalize_dx3_round_check_limit {
+  my $raw = shift;
+  my $value = defined $raw ? "$raw" : '';
+  $value =~ s/^\s+|\s+$//g;
+  return 1 if $value !~ /\A\d+\z/;
+  return int($value);
+}
+
+sub normalize_dx3_round_check_apply_erbe {
+  my $raw = shift;
+  my $text = defined $raw ? lc("$raw") : '';
+  return 1 if $text eq '1' || $text eq 'true' || $text eq 'on' || $text eq 'yes';
+  return 0;
+}
+
+sub parse_dx3_round_check_rule_token {
+  my $raw = shift;
+  my $token = defined $raw ? "$raw" : '';
+  $token =~ s/^\s+|\s+$//g;
+  $token =~ s/\s+//g;
+  return undef if $token eq '';
+
+  if ($token =~ /^r$/i) {
+    return {
+      'scope' => 'round',
+      'limit' => 1,
+      'applyErbe' => 0,
+    };
+  }
+
+  if ($token =~ /^([sS])(\d+)(?:([Ee]?[Ll][Vv]))?$/) {
+    my $scope_token = $1;
+    my $limit = int($2);
+    $limit = 0 if $limit < 0;
+    return {
+      'scope' => ($scope_token eq 's' ? 'scene' : 'scenario'),
+      'limit' => $limit,
+      'applyErbe' => defined $3 ? 1 : 0,
+    };
+  }
+
+  if ($token =~ /^([sS])[Ee][Ll][Vv]$/) {
+    my $scope_token = $1;
+    return {
+      'scope' => ($scope_token eq 's' ? 'scene' : 'scenario'),
+      'limit' => 1,
+      'applyErbe' => 1,
+    };
+  }
+
+  return undef;
+}
+
+sub parse_legacy_dx3_round_check_rule {
+  my $raw_label = shift;
+  my $label = defined $raw_label ? "$raw_label" : '';
+  my $normalized = $label;
+  $normalized =~ s/^\s+|\s+$//g;
+
+  if ($normalized =~ /^(.*?)\s*\/\s*([Rr]|[sS]\s*(?:\d+\s*(?:[Ee]?[Ll][Vv])?|[Ee][Ll][Vv]))\s*$/) {
+    my $head_label = defined $1 ? $1 : '';
+    my $rule_token = defined $2 ? $2 : '';
+    $head_label =~ s/^\s+|\s+$//g;
+    my $rule = parse_dx3_round_check_rule_token($rule_token);
+    if (defined $rule && $head_label ne '') {
+      return {
+        'scope' => $rule->{'scope'},
+        'limit' => $rule->{'limit'},
+        'applyErbe' => $rule->{'applyErbe'},
+        'displayLabel' => $head_label,
+      };
+    }
+  }
+
+  if ($normalized =~ /^([RrSs])\s*([0-9]+(?:\s*(?:[Ee]?[Ll][Vv]))?|[Ee][Ll][Vv])\b(?:\s*[:：]\s*|\s+)?(.*)$/) {
+    my $prefix = defined $1 ? $1 : '';
+    my $rule_body = defined $2 ? $2 : '';
+    my $tail_label = defined $3 ? $3 : '';
+    $tail_label =~ s/^\s+|\s+$//g;
+    my $rule = parse_dx3_round_check_rule_token($prefix . $rule_body);
+    if (defined $rule) {
+      return {
+        'scope' => $rule->{'scope'},
+        'limit' => $rule->{'limit'},
+        'applyErbe' => $rule->{'applyErbe'},
+        'displayLabel' => ($tail_label ne '' ? $tail_label : $normalized),
+      };
+    }
+  }
+
+  return {
+    'scope' => 'round',
+    'limit' => 1,
+    'applyErbe' => 0,
+    'displayLabel' => $normalized,
+  };
+}
+
 sub normalize_dx3_round_checks {
   my $raw = shift;
   my @normalized = ();
@@ -93,6 +199,23 @@ sub normalize_dx3_round_checks {
   foreach my $item (@$raw) {
     if (ref($item) eq 'HASH') {
       my $label = defined $item->{'label'} ? "$item->{'label'}" : '';
+      my $legacy = parse_legacy_dx3_round_check_rule($label);
+      my $scope = exists $item->{'scope'}
+          ? normalize_dx3_round_check_scope($item->{'scope'})
+          : normalize_dx3_round_check_scope($legacy->{'scope'});
+      my $limit =
+          ($scope eq 'round')
+            ? 1
+            : normalize_dx3_round_check_limit(exists $item->{'limit'} ? $item->{'limit'} : $legacy->{'limit'});
+      my $apply_erbe =
+          ($scope eq 'round')
+            ? 0
+            : normalize_dx3_round_check_apply_erbe(
+                exists $item->{'applyErbe'}
+                  ? $item->{'applyErbe'}
+                  : $legacy->{'applyErbe'}
+              );
+
       my $checked_raw = $item->{'checked'};
       my $checked_text = defined $checked_raw ? lc("$checked_raw") : '';
       my $checked =
@@ -100,10 +223,49 @@ sub normalize_dx3_round_checks {
             ($checked_text eq '1' || $checked_text eq 'true' || $checked_text eq 'on' || $checked_text eq 'yes'))
           ? 1
           : 0;
-      push(@normalized, {'label' => $label, 'checked' => $checked});
+
+      my $used_raw = exists $item->{'used'} ? $item->{'used'} : undef;
+      my $used =
+          (defined $used_raw && "$used_raw" =~ /\A\d+\z/)
+            ? int($used_raw)
+            : ($checked ? 1 : 0);
+      if ($used < 0) {
+        $used = 0;
+      }
+
+      if ($scope eq 'round') {
+        $used = 1 if $used > 1;
+      }
+
+      if (!exists $item->{'scope'} && !exists $item->{'limit'} && !exists $item->{'applyErbe'}) {
+        $label = $legacy->{'displayLabel'};
+      }
+
+      push(
+        @normalized,
+        {
+          'label' => $label,
+          'scope' => $scope,
+          'limit' => $limit,
+          'applyErbe' => $apply_erbe,
+          'used' => $used,
+          'checked' => $used > 0 ? 1 : 0,
+        }
+      );
     }
     elsif (defined $item) {
-      push(@normalized, {'label' => "$item", 'checked' => 0});
+      my $legacy = parse_legacy_dx3_round_check_rule($item);
+      push(
+        @normalized,
+        {
+          'label' => "$legacy->{'displayLabel'}",
+          'scope' => normalize_dx3_round_check_scope($legacy->{'scope'}),
+          'limit' => normalize_dx3_round_check_limit($legacy->{'limit'}),
+          'applyErbe' => normalize_dx3_round_check_apply_erbe($legacy->{'applyErbe'}),
+          'used' => 0,
+          'checked' => 0,
+        }
+      );
     }
   }
 
@@ -111,6 +273,12 @@ sub normalize_dx3_round_checks {
 }
 
 sub normalize_dx3_round_checks_visibility {
+  my $raw = shift;
+  return 'hide' if defined $raw && ($raw eq 'hide' || $raw eq 'hidden' || $raw eq '0' || $raw eq 0 || $raw eq 'false');
+  return 'show';
+}
+
+sub normalize_dx3_round_checks_limit_visibility {
   my $raw = shift;
   return 'hide' if defined $raw && ($raw eq 'hide' || $raw eq 'hidden' || $raw eq '0' || $raw eq 0 || $raw eq 'false');
   return 'show';
@@ -138,6 +306,7 @@ sub encode_dx3_json_base64 {
 
 my $dx3RoundChecksInput;
 my $dx3RoundChecksVisibilityInput;
+my $dx3RoundChecksLimitVisibilityInput;
 my $dx3ModifiersInput;
 if ($::in{'game'} eq 'dx3') {
   if (exists $::in{'roundChecks'} && $::in{'roundChecks'} ne '') {
@@ -148,6 +317,9 @@ if ($::in{'game'} eq 'dx3') {
   }
   if (exists $::in{'roundChecksVisibility'}) {
     $dx3RoundChecksVisibilityInput = normalize_dx3_round_checks_visibility($::in{'roundChecksVisibility'});
+  }
+  if (exists $::in{'roundChecksLimitVisibility'}) {
+    $dx3RoundChecksLimitVisibilityInput = normalize_dx3_round_checks_limit_visibility($::in{'roundChecksLimitVisibility'});
   }
   if (exists $::in{'modifiers'} && $::in{'modifiers'} ne '') {
     eval {
@@ -790,6 +962,18 @@ sub trimSpaces {
   return $text;
 }
 
+if (
+  $::in{'game'} eq 'dx3'
+  && (!defined $::in{'system'} || $::in{'system'} eq '')
+  && (!defined $::in{'address'} || $::in{'address'} eq '')
+  && is_dx3_scene_switch_text($::in{'comm'})
+) {
+  my @changed = dx3_reset_round_checks_by_scope('scene');
+  if (@changed) {
+    push(@adds, {'name' => '!SYSTEM', 'comm' => '', 'info' => '', 'system' => 'dx3-scene-reset'});
+  }
+}
+
 # 秘話 ----------
 if($::in{'address'}){
   $::in{'name'} .= ' > '.$::in{'addressName'};
@@ -1095,6 +1279,9 @@ sub checkReset {
     if ($::in{'game'} eq 'dx3') {
       my $round_checks = normalize_dx3_round_checks($data{'unit'}{$name}{'roundChecks'});
       foreach my $item (@{$round_checks}) {
+        my $scope = normalize_dx3_round_check_scope($item->{'scope'});
+        next if $scope ne 'round';
+        $item->{'used'} = 0;
         $item->{'checked'} = 0;
       }
       $data{'unit'}{$name}{'roundChecks'} = $round_checks;
@@ -1104,6 +1291,52 @@ sub checkReset {
   print $FH decode('utf8', encode_json \%data);
   truncate($FH, tell($FH));
   close($FH);
+}
+
+sub is_dx3_scene_switch_text {
+  my $text = shift;
+  $text = '' if !defined $text;
+  $text =~ s/<br\s*\/?>/\n/gi;
+  return $text =~ /(?:^|\n)\s*##\s*Scene\s*[:：]/i;
+}
+
+sub dx3_reset_round_checks_by_scope {
+  my $scope = shift;
+  my $target_scope = normalize_dx3_round_check_scope($scope);
+
+  sysopen(my $FH, $dir.'room.dat', O_RDWR) or error "room.datが開けません";
+  flock($FH, 2);
+  my %data = %{ decode_json(encode('utf8', (join '', <$FH>))) };
+  seek($FH, 0, 0);
+
+  my @changed_names = ();
+  foreach my $name (keys %{$data{'unit'}}) {
+    my $round_checks = normalize_dx3_round_checks($data{'unit'}{$name}{'roundChecks'});
+    my $changed = 0;
+    foreach my $item (@{$round_checks}) {
+      my $item_scope = normalize_dx3_round_check_scope($item->{'scope'});
+      next if $item_scope ne $target_scope;
+      my $used_raw = $item->{'used'};
+      my $used =
+          (defined $used_raw && "$used_raw" =~ /\A\d+\z/)
+            ? int($used_raw)
+            : ($item->{'checked'} ? 1 : 0);
+      next if $used == 0 && !$item->{'checked'};
+      $item->{'used'} = 0;
+      $item->{'checked'} = 0;
+      $changed = 1;
+    }
+    if ($changed) {
+      $data{'unit'}{$name}{'roundChecks'} = $round_checks;
+      push(@changed_names, $name);
+    }
+  }
+
+  print $FH decode('utf8', encode_json \%data);
+  truncate($FH, tell($FH));
+  close($FH);
+
+  return @changed_names;
 }
 # ラウンド変更 ----------
 sub roundChange {
@@ -1265,6 +1498,9 @@ sub unitMake {
     $new{'roundChecksVisibility'} = defined $dx3RoundChecksVisibilityInput
       ? $dx3RoundChecksVisibilityInput
       : normalize_dx3_round_checks_visibility($new{'roundChecksVisibility'});
+    $new{'roundChecksLimitVisibility'} = defined $dx3RoundChecksLimitVisibilityInput
+      ? $dx3RoundChecksLimitVisibilityInput
+      : normalize_dx3_round_checks_limit_visibility($new{'roundChecksLimitVisibility'});
     $new{'modifiers'} = defined $dx3ModifiersInput
       ? $dx3ModifiersInput
       : normalize_dx3_modifiers($new{'modifiers'});
@@ -1296,6 +1532,7 @@ sub unitMake {
   if ($::in{'game'} eq 'dx3') {
     $result_system .= ($result_system ? ' | ' : '') . "roundChecksB64>" . encode_dx3_json_base64($new{'roundChecks'});
     $result_system .= ($result_system ? ' | ' : '') . "roundChecksVisibility>$new{'roundChecksVisibility'}";
+    $result_system .= ($result_system ? ' | ' : '') . "roundChecksLimitVisibility>$new{'roundChecksLimitVisibility'}";
     $result_system .= ($result_system ? ' | ' : '') . "modifiersB64>" . encode_dx3_json_base64($new{'modifiers'});
   }
   if($new{'palette'}){ push(@adds, {'system'=>'palette'}); }
@@ -1382,12 +1619,16 @@ sub unitCalcEdit {
   if ($::in{'game'} eq 'dx3') {
     $data{'unit'}{$set_name}{'roundChecks'} = normalize_dx3_round_checks($data{'unit'}{$set_name}{'roundChecks'});
     $data{'unit'}{$set_name}{'roundChecksVisibility'} = normalize_dx3_round_checks_visibility($data{'unit'}{$set_name}{'roundChecksVisibility'});
+    $data{'unit'}{$set_name}{'roundChecksLimitVisibility'} = normalize_dx3_round_checks_limit_visibility($data{'unit'}{$set_name}{'roundChecksLimitVisibility'});
     $data{'unit'}{$set_name}{'modifiers'} = normalize_dx3_modifiers($data{'unit'}{$set_name}{'modifiers'});
     if (defined $dx3RoundChecksInput) {
       $data{'unit'}{$set_name}{'roundChecks'} = $dx3RoundChecksInput;
     }
     if (defined $dx3RoundChecksVisibilityInput) {
       $data{'unit'}{$set_name}{'roundChecksVisibility'} = $dx3RoundChecksVisibilityInput;
+    }
+    if (defined $dx3RoundChecksLimitVisibilityInput) {
+      $data{'unit'}{$set_name}{'roundChecksLimitVisibility'} = $dx3RoundChecksLimitVisibilityInput;
     }
     if (defined $dx3ModifiersInput) {
       $data{'unit'}{$set_name}{'modifiers'} = $dx3ModifiersInput;
@@ -1589,6 +1830,7 @@ sub unitCalcEdit {
     if ($::in{'game'} eq 'dx3') {
       $result_system .= ($result_system ? ' | ' : '') . "roundChecksB64>" . encode_dx3_json_base64($data{'unit'}{$set_name}{'roundChecks'});
       $result_system .= ($result_system ? ' | ' : '') . "roundChecksVisibility>$data{'unit'}{$set_name}{'roundChecksVisibility'}";
+      $result_system .= ($result_system ? ' | ' : '') . "roundChecksLimitVisibility>$data{'unit'}{$set_name}{'roundChecksLimitVisibility'}";
       $result_system .= ($result_system ? ' | ' : '') . "modifiersB64>" . encode_dx3_json_base64($data{'unit'}{$set_name}{'modifiers'});
     }
     $result_system = 'unit:('.$result_system.')';

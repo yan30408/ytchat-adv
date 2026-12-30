@@ -488,7 +488,7 @@ body.rom #status #status-body > dl > dt {
     width: 100%;
     height: 1.8rem;
     display: grid;
-    grid-template-columns: 1.4em minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) max-content;
     align-items: center;
     background-image: linear-gradient(
       to bottom,
@@ -503,9 +503,16 @@ body.rom #status #status-body > dl > dt {
 
   > ul.dx3-round-checks-state-list > li > .check {
     display: inline-flex;
-    width: 1.4em;
+    width: 1.8em;
     justify-content: center;
     align-items: center;
+  }
+
+  > ul.dx3-round-checks-state-list > li > .check.round {
+    display: block;
+    width: 1.2rem;
+    height: 1.2rem;
+    margin: 0;
   }
 
   > ul.dx3-round-checks-state-list > li[data-checked="no"] > .check {
@@ -519,6 +526,28 @@ body.rom #status #status-body > dl > dt {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  > ul.dx3-round-checks-state-list > li > .usage {
+    font-size: 1rem;
+    opacity: 0.85;
+    margin-left: 0.25em;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  > ul.dx3-round-checks-state-list > li > .label.clickable,
+  > ul.dx3-round-checks-state-list > li > .usage.clickable {
+    cursor: pointer;
+  }
+
+  > ul.dx3-round-checks-state-list > li > .label.clickable:hover,
+  > ul.dx3-round-checks-state-list > li > .usage.clickable:hover {
+    color: #d8e7ff;
+    text-shadow: 0 0 0.25em rgba(160, 200, 255, 0.45);
+  }
+}
+#status #status-body > dl[data-name][data-image-url] > dd.details > ul.details > li[data-dx3-round-checks] > ul.dx3-round-checks-state-list {
+  grid-template-columns: minmax(0, 1fr);
 }
 #status #status-body > dl[data-name] > dd.details > ul.details > li.group {
   width: 100%;
@@ -909,11 +938,31 @@ body.rom .sheet { display: none; }
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
+.sheet-body .dx3-extensions-area .dx3-round-check-display-controls .dx3-round-check-display-mode-button {
+  flex: 0 0 auto;
+  padding: 0.22rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(255,255,255,0.25);
+  background-color: rgba(18, 26, 48, 0.45);
+  color: inherit;
+  font-size: 0.75em;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
 .sheet-body .status-remocon-area .status-visibility-bulk-controls .status-visibility-bulk-button:hover {
   border-color: rgba(255,255,255,0.45);
   background-color: rgba(30, 40, 70, 0.65);
 }
+.sheet-body .dx3-extensions-area .dx3-round-check-display-controls .dx3-round-check-display-mode-button:hover {
+  border-color: rgba(255,255,255,0.45);
+  background-color: rgba(30, 40, 70, 0.65);
+}
 .sheet-body .status-remocon-area .status-visibility-bulk-controls .status-visibility-bulk-button:focus {
+  outline: none;
+  border-color: rgba(137,173,255,0.8);
+  background-color: rgba(30, 40, 70, 0.75);
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-display-controls .dx3-round-check-display-mode-button:focus {
   outline: none;
   border-color: rgba(137,173,255,0.8);
   background-color: rgba(30, 40, 70, 0.75);
@@ -1242,27 +1291,22 @@ body.rom .sheet { display: none; }
 }
 .sheet-body .dx3-extensions-area .use-check-area > .button.add { right: 3rem; }
 .sheet-body .dx3-extensions-area .use-check-area > .button.del { right: .5rem; }
-.sheet-body .dx3-extensions-area .dx3-round-check-visibility-controls {
-  display: grid;
-  grid-template-columns: max-content max-content max-content;
+.sheet-body .dx3-extensions-area .dx3-round-check-display-controls {
+  display: flex;
   align-items: center;
-  column-gap: .3rem;
-  margin-bottom: .1rem;
+  gap: .3rem;
+  margin-bottom: .08rem;
 }
-.sheet-body .dx3-extensions-area .dx3-round-check-visibility-controls .bulk-label {
-  font-size: 1.1rem;
-  opacity: .9;
-}
-.sheet-body .dx3-extensions-area .dx3-round-check-visibility-controls .dx3-round-check-visibility-button {
-  min-width: 0;
-  padding: .12rem .45rem;
-  font-size: .95rem;
-  line-height: 1.2;
-}
-.sheet-body .dx3-extensions-area .dx3-round-check-visibility-controls .dx3-round-check-visibility-button.selected {
+.sheet-body .dx3-extensions-area .dx3-round-check-display-controls .dx3-round-check-display-mode-button.selected {
   background: #22334f;
   border-color: #6f8ab0;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.15);
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-display-controls .elv-label {
+  margin-left: auto;
+  font-size: 0.8em;
+  opacity: .8;
+  letter-spacing: .02em;
 }
 .sheet-body .dx3-extensions-area .use-check-area h3,
 .sheet-body .dx3-extensions-area .buff-debuff-area h3 {
@@ -1286,22 +1330,103 @@ body.rom .sheet { display: none; }
 }
 .sheet-body .dx3-extensions-area .dx3-round-check-list li {
   display: grid !important;
-  grid-template-columns: max-content minmax(0, 1fr) !important;
-  column-gap: .35rem;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 4.2rem 7.9rem 3.6rem;
+  column-gap: .12rem;
   align-items: center;
   margin: 0;
+  min-height: 1.95rem;
+  padding: 0 .18rem;
+  border-width: .1rem;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--border-color) 84%, transparent);
+  border-radius: .5em;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  background-image: linear-gradient(
+    to bottom,
+    rgba(255,255,255,.02) 0%,
+    rgba(255,255,255,.01) 76%,
+    rgba(128,128,128,.17) 76%,
+    rgba(128,128,128,.24) 100%
+  );
 }
 .sheet-body .dx3-extensions-area .dx3-round-check-list li + li {
   margin-top: 0;
 }
-.sheet-body .dx3-extensions-area .dx3-round-check-list input[type="text"] {
+.sheet-body .dx3-extensions-area .dx3-round-check-list li:not(:last-child) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list select.scope {
+  width: 100%;
+  min-width: 0;
+  height: 1.9rem;
+  padding: 0 1.1rem 0 0.35rem;
+  font-size: 0.7em;
+  border-radius: 0.35rem;
+  border: 1px solid rgba(255,255,255,0.18);
+  background-color: rgba(12, 18, 40, 0.55);
+  color: inherit;
+  line-height: 1.2;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, rgba(255,255,255,0.6) 50%), linear-gradient(135deg, rgba(255,255,255,0.6) 50%, transparent 50%);
+  background-position: calc(100% - 0.95rem) 0.9rem, calc(100% - 0.45rem) 0.9rem;
+  background-size: 0.45rem 0.45rem;
+  background-repeat: no-repeat;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list select.scope:hover {
+  border-color: rgba(255,255,255,0.45);
+  background-color: rgba(24, 32, 66, 0.7);
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list select.scope:focus {
+  border-color: rgba(137,173,255,0.8);
+  background-color: rgba(24, 32, 66, 0.85);
+  outline: none;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list input.label {
+  width: 100%;
+  min-width: 0;
+  height: 1.9rem;
+  font-size: 1.05rem;
+  border-radius: 0;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list .usage {
+  width: 100%;
+  min-width: 0;
+  font-size: 0.9em;
+  text-align: left;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list .usage::before {
+  content: ':';
+  margin-right: 0.15em;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list .usage[data-limit-reached="yes"] {
+  color: #ffd27f;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list .apply-erbe-control {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
   width: 100%;
   min-width: 0;
 }
-.sheet-body .dx3-extensions-area .dx3-round-check-list input[type="checkbox"] {
-  width: 1.2rem;
-  height: 1.2rem;
-  margin-left: .15rem;
+.sheet-body .dx3-extensions-area .dx3-round-check-list .apply-erbe-control > input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list input.limit {
+  width: 100%;
+  min-width: 0;
+  height: 1.9rem;
+  font-size: 1.05rem;
+  border-radius: 0;
+}
+.sheet-body .dx3-extensions-area .dx3-round-check-list li[data-scope="round"] input.limit {
+  opacity: 0.55;
 }
 .sheet-body .dx3-extensions-area .dx3-modifier-header {
   display: grid;
