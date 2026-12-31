@@ -46,6 +46,13 @@ my @adds;
 
 my @status = $::in{'status'} ? (split(' &lt;&gt; ', $::in{'status'}))
            : ();
+sub is_reserved_unit_status_name {
+  my $name = shift;
+  return 0 if !defined $name;
+  $name =~ s/^\s+|\s+$//g;
+  return $name =~ /\A(?:ownerUserId|owenerUserId)\z/i ? 1 : 0;
+}
+@status = grep { !is_reserved_unit_status_name($_) } @status;
 my @stt_commands = map { quotemeta $_; } @status;
 my $stt_commands = join('|', @stt_commands);
 
@@ -64,6 +71,10 @@ sub normalize_status_visibility {
   return 'public';
 }
 foreach my $key (keys %statusSecretInput) {
+  if (is_reserved_unit_status_name($key)) {
+    delete $statusSecretInput{$key};
+    next;
+  }
   $statusSecretInput{$key} = normalize_status_visibility($statusSecretInput{$key});
 }
 my $memoVisibilityProvided = exists $::in{'memoVisibility'};
@@ -1505,8 +1516,19 @@ sub unitMake {
       ? $dx3ModifiersInput
       : normalize_dx3_modifiers($new{'modifiers'});
   }
+  if (ref $new{'status'} eq 'HASH') {
+    foreach my $label (keys %{$new{'status'}}) {
+      delete $new{'status'}{$label} if is_reserved_unit_status_name($label);
+    }
+  }
+  if (ref $new{'sttnames'} eq 'ARRAY') {
+    my @filtered = grep { !is_reserved_unit_status_name($_) } @{$new{'sttnames'}};
+    $new{'sttnames'} = \@filtered;
+  }
   my $result_system;
   $result_system .= ($result_system ? ' | ' : '') . "$_>$new{'status'}{$_}" foreach (@{$new{'sttnames'}});
+  $new{'ownerUserId'} = $::in{'userId'};
+  $result_system .= ($result_system ? ' | ' : '') . "ownerUserId>$new{'ownerUserId'}";
   my %new_secret = ();
   foreach my $label (@{$new{'sttnames'}}) {
     my $raw_visibility = exists $statusSecretInput{$label}
@@ -1797,6 +1819,7 @@ sub unitCalcEdit {
     my %status_secret = ();
     my $existing_secret = $data{'unit'}{$set_name}{'statusSecret'};
     @status = do { my %c; grep {!$c{$_}++} @status }; # 重複削除
+    @status = grep { !is_reserved_unit_status_name($_) } @status;
     foreach my $type (@status){
       $new{$type} = $data{'unit'}{$set_name}{'status'}{$type};
       $result_system .= ($result_system ? ' | ' : '')."$type>$new{$type}";
@@ -1825,6 +1848,9 @@ sub unitCalcEdit {
       }
     }
     $result_system .= " | memo>$data{'unit'}{$set_name}{'memo'}" if $memo_flag;
+    if (defined $data{'unit'}{$set_name}{'ownerUserId'} && $data{'unit'}{$set_name}{'ownerUserId'} ne '') {
+      $result_system .= ($result_system ? ' | ' : '') . "ownerUserId>$data{'unit'}{$set_name}{'ownerUserId'}";
+    }
     $result_system .= ($result_system ? ' | ' : '') . "memoVisibility>$memo_visibility";
     $result_system .= " | url>$data{'unit'}{$set_name}{'url'}" if $url_flag;
     if ($::in{'game'} eq 'dx3') {

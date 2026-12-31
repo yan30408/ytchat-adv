@@ -275,7 +275,15 @@ body.rom #status #status-body > dl > dt {
   float: right;
 }
 #status #status-body > dl[data-name] [id*="stt-memo"][data-visibility="unknown"] .icon {
+  color: #f0bf6e;
   opacity: 0.6;
+}
+#status #status-body > dl[data-name] [id*="stt-memo"][data-visibility="unknown"][data-masked="yes"] .icon {
+  color: #9fa8b7;
+}
+#status #status-body > dl[data-name] [id*="stt-memo"][data-visibility="secret"] .icon {
+  color: #ff9aa1;
+  opacity: 0.78;
 }
 #status #status-body > dl[data-name] [id*="stt-memo"] .icon:hover {
   opacity: 1;
@@ -402,6 +410,27 @@ body.rom #status #status-body > dl > dt {
 #status #status-body > dl[data-name] > dd.details > ul.details > li[data-visibility="unknown"] .value {
   opacity: 0.65;
   font-style: normal;
+  color: #ffd27f;
+}
+#status #status-body > dl[data-name] > dd.details > ul.details > li[data-visibility="unknown"][data-masked="yes"] .value {
+  color: #b7bec9;
+}
+#status #status-body > dl[data-name] > dd.details > ul.details > li[data-visibility="secret"] .value {
+  opacity: 0.75;
+  font-style: normal;
+  color: #ff9da3;
+}
+#status #status-body > dl[data-name] > dd.details > ul.details > li[data-visibility="unknown"] > dl > dt {
+  color: #f0bf6e;
+  text-shadow: 0 0 0.2em rgba(255, 190, 96, 0.2);
+}
+#status #status-body > dl[data-name] > dd.details > ul.details > li[data-visibility="unknown"][data-masked="yes"] > dl > dt {
+  color: #9fa8b7;
+  text-shadow: none;
+}
+#status #status-body > dl[data-name] > dd.details > ul.details > li[data-visibility="secret"] > dl > dt {
+  color: #f48a92;
+  text-shadow: 0 0 0.2em rgba(255, 112, 122, 0.25);
 }
 #status #status-body > dl[data-name] > dd.details > ul.details > li[data-label-size="standard"] {
   width: 50%;
@@ -592,6 +621,34 @@ body.rom #status #status-body > dl > dt {
           content: ":";
           margin-right: 0.125em;
         }
+      }
+
+      &[data-visibility="unknown"] > .item-value {
+        opacity: 0.65;
+        font-style: normal;
+        color: #ffd27f;
+      }
+
+      &[data-visibility="unknown"][data-masked="yes"] > .item-value {
+        color: #b7bec9;
+      }
+
+      &[data-visibility="secret"] > .item-value {
+        opacity: 0.75;
+        font-style: normal;
+        color: #ff9da3;
+      }
+
+      &[data-visibility="unknown"] > .item-name {
+        color: #f0bf6e;
+      }
+
+      &[data-visibility="unknown"][data-masked="yes"] > .item-name {
+        color: #9fa8b7;
+      }
+
+      &[data-visibility="secret"] > .item-name {
+        color: #f48a92;
       }
     }
   }
@@ -1105,9 +1162,24 @@ body.rom .sheet { display: none; }
 .sheet-body .status-remocon-area ul.status-remocon-list li[data-visibility="unknown"] > .label .status-values {
   opacity: 0.65;
   font-style: normal;
+  color: #ffd27f;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li[data-visibility="unknown"][data-masked="yes"] > .label .status-values {
+  color: #b7bec9;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li[data-visibility="unknown"] > .label .status-label-text {
+  color: #f0bf6e;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li[data-visibility="unknown"][data-masked="yes"] > .label .status-label-text {
+  color: #9fa8b7;
 }
 .sheet-body .status-remocon-area ul.status-remocon-list li[data-visibility="secret"] > .label .status-values {
-  opacity: 0.85;
+  opacity: 0.75;
+  font-style: normal;
+  color: #ff9da3;
+}
+.sheet-body .status-remocon-area ul.status-remocon-list li[data-visibility="secret"] > .label .status-label-text {
+  color: #f48a92;
 }
 .sheet-body .status-remocon-area ul.status-remocon-list li > .status-visibility {
   display: inline-flex;
@@ -1194,7 +1266,8 @@ body.rom .sheet { display: none; }
   opacity: 0.65;
 }
 .sheet-body .status-remocon-area ul li.dice-button.memo[data-visibility="secret"] textarea {
-  opacity: 0.85;
+  opacity: 0.78;
+  color: #ffc3c8;
 }
 .sheet-body .status-remocon-area ul.status-remocon-list li:hover {
   border-bottom: .1rem solid #d90;
