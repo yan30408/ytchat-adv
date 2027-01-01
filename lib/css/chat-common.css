@@ -1854,6 +1854,9 @@ body.rom .sheet { display: none; }
 /* デフォルトシート */
 .sheet-body-default {
   padding: .5em;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .sheet-body-default dl {
   display: grid;
